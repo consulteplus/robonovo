@@ -1,0 +1,5075 @@
+{% extends 'vendas_web/base.html' %}
+{% load static %}
+
+{% block title %}Configurações{% endblock %}
+
+{% block extra_css %}
+<style>
+    .configuracoes-container {
+        display: flex;
+        background: #f1f5f9;
+        min-height: calc(100vh - 100px);
+    }
+
+    /* Sidebar */
+    .config-sidebar {
+        width: 280px;
+        background: white;
+        border-right: 1px solid #e5e7eb;
+        flex-shrink: 0;
+    }
+
+    .sidebar-header {
+        padding: 24px;
+        border-bottom: 1px solid #f3f4f6;
+    }
+
+    .sidebar-header h3 {
+        margin: 0;
+        color: #1f2937;
+        font-size: 1.25rem;
+        font-weight: 600;
+    }
+
+    .sidebar-nav {
+        padding: 16px 0;
+    }
+
+    .sidebar-nav .nav-item {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 24px;
+        color: #6b7280;
+        text-decoration: none;
+        transition: all 0.2s ease;
+        border-left: 3px solid transparent;
+    }
+
+    .sidebar-nav .nav-item:hover {
+        background: #f9fafb;
+        color: #374151;
+    }
+
+    .sidebar-nav .nav-item.active {
+        background: #eff6ff;
+        color: #2563eb;
+        border-left-color: #3b82f6;
+    }
+
+    .sidebar-nav .nav-item i {
+        font-size: 1rem;
+        width: 20px;
+    }
+
+    .sidebar-nav .nav-item span {
+        font-weight: 500;
+        font-size: 0.875rem;
+    }
+
+    /* Conteúdo principal */
+    .config-main {
+        flex: 1;
+        padding: 24px;
+        overflow-y: auto;
+    }
+
+    .page-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 32px;
+        background: white;
+        padding: 24px;
+        border-radius: 12px;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        border: 1px solid #e5e7eb;
+        width: 100%;
+        box-sizing: border-box;
+    }
+
+    .page-title {
+        margin: 0;
+        color: #1f2937;
+        font-size: 1.875rem;
+        font-weight: 700;
+    }
+
+    .page-description {
+        color: #6b7280;
+        margin: 8px 0 0 0;
+        font-size: 1rem;
+    }
+
+    .config-content {
+        max-width: 100%;
+    }
+
+    .config-section {
+        display: none;
+        background: white;
+        border-radius: 12px;
+        padding: 24px;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        border: 1px solid #e5e7eb;
+        width: 100%;
+        box-sizing: border-box;
+    }
+
+    .config-section.active {
+        display: block;
+    }
+
+    /* Cards de Integração */
+    .integration-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 20px;
+        margin-top: 20px;
+        width: 100%;
+    }
+
+    @media (min-width: 1200px) {
+        .integration-grid {
+            grid-template-columns: repeat(4, 1fr);
+            gap: 24px;
+        }
+    }
+
+    @media (min-width: 992px) and (max-width: 1199px) {
+        .integration-grid {
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+        }
+    }
+
+    @media (min-width: 768px) and (max-width: 991px) {
+        .integration-grid {
+            grid-template-columns: repeat(2, 1fr);
+            gap: 18px;
+        }
+    }
+
+    .integration-card {
+        background: white;
+        border: 1px solid #e5e7eb;
+        border-radius: 12px;
+        padding: 18px;
+        transition: all 0.2s ease;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        cursor: pointer;
+        height: 145px;
+        display: flex;
+        flex-direction: column;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .integration-card:hover {
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        transform: translateY(-2px);
+        border-color: #3b82f6;
+    }
+
+    .integration-card.coming-soon {
+        filter: blur(1px);
+        opacity: 0.8;
+        cursor: not-allowed;
+        position: relative;
+        background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+    }
+
+    .integration-card.coming-soon:hover {
+        filter: blur(0.5px);
+        opacity: 0.9;
+        transform: none;
+        border-color: #d1d5db;
+    }
+
+    .integration-card.coming-soon::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(255, 255, 255, 0.3);
+        backdrop-filter: blur(2px);
+        border-radius: 12px;
+        z-index: 1;
+        pointer-events: none;
+    }
+
+    .coming-soon-badge {
+        position: absolute;
+        top: 12px;
+        right: 12px;
+        background: linear-gradient(135deg, #f59e0b, #d97706);
+        color: white;
+        padding: 4px 8px;
+        border-radius: 12px;
+        font-size: 0.7rem;
+        font-weight: 600;
+        z-index: 2;
+        box-shadow: 0 2px 4px rgba(245, 158, 11, 0.3);
+    }
+
+    .integration-card.coming-soon .integration-info {
+        z-index: 2;
+        position: relative;
+    }
+
+    .integration-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 8px;
+        flex-shrink: 0;
+    }
+
+    .integration-icon {
+        width: 36px;
+        height: 36px;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 1.1rem;
+        flex-shrink: 0;
+    }
+
+    .integration-icon.hubspot {
+        background: linear-gradient(135deg, #ff7a59, #ff5722);
+    }
+
+    .integration-icon.matrix {
+        background: linear-gradient(135deg, #000000, #333333);
+    }
+
+    .integration-icon.n8n {
+        background: linear-gradient(135deg, #ea4b71, #ff6b6b);
+    }
+
+    .integration-icon.webhook {
+        background: linear-gradient(135deg, #667eea, #764ba2);
+    }
+
+    .integration-icon.openai {
+        background: linear-gradient(135deg, #10a37f, #1a7f64);
+    }
+
+    .integration-icon.mk-solutions {
+        background: linear-gradient(135deg, #4f46e5, #6366f1);
+    }
+
+    .integration-icon.sgp-erp {
+        background: linear-gradient(135deg, #059669, #10b981);
+    }
+
+    .integration-icon.ixc-soft {
+        background: linear-gradient(135deg, #dc2626, #ef4444);
+    }
+
+    .integration-status {
+        margin-left: auto;
+    }
+
+    .integration-info {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-start;
+        min-height: 0;
+    }
+
+    .integration-name {
+        margin: 0 0 4px 0;
+        color: #1f2937;
+        font-size: 1rem;
+        font-weight: 600;
+        line-height: 1.2;
+    }
+
+    .integration-description {
+        margin: 0;
+        color: #6b7280;
+        font-size: 0.75rem;
+        line-height: 1.3;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        display: -webkit-box;
+        -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
+    }
+
+
+
+    /* Modal de Integração */
+    .modal-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0, 0, 0, 0.5);
+        display: none;
+        justify-content: center;
+        align-items: center;
+        z-index: 2000;
+    }
+
+    .modal-overlay.active {
+        display: flex;
+    }
+
+    .modal-integration {
+        background: white;
+        border-radius: 16px;
+        width: 90%;
+        max-width: 600px;
+        max-height: 90vh;
+        overflow: hidden;
+        box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+        display: flex;
+        flex-direction: column;
+    }
+
+    .modal-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 24px;
+        border-bottom: 1px solid #f3f4f6;
+        background: #fafbfc;
+    }
+
+    .modal-title {
+        margin: 0;
+        color: #1f2937;
+        font-size: 1.25rem;
+        font-weight: 600;
+    }
+
+    .modal-close {
+        background: none;
+        border: none;
+        color: #6b7280;
+        font-size: 1.5rem;
+        cursor: pointer;
+        padding: 4px;
+        border-radius: 4px;
+        transition: all 0.2s ease;
+    }
+
+    .modal-close:hover {
+        background: #f3f4f6;
+        color: #374151;
+    }
+
+    .modal-content {
+        padding: 24px;
+        overflow-y: auto;
+        flex: 1;
+    }
+
+    .modal-footer {
+        display: flex;
+        gap: 12px;
+        padding: 24px;
+        border-top: 1px solid #f3f4f6;
+        background: #fafbfc;
+        justify-content: flex-end;
+    }
+
+    .form-section-modal {
+        margin-bottom: 24px;
+    }
+
+    .form-section-modal:last-child {
+        margin-bottom: 0;
+    }
+
+    .form-section-title {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 16px;
+    }
+
+    .integration-icon-modal {
+        width: 40px;
+        height: 40px;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 1.2rem;
+    }
+
+    .form-group-modal {
+        margin-bottom: 16px;
+    }
+
+    .form-group-modal:last-child {
+        margin-bottom: 0;
+    }
+
+    .form-group-modal label {
+        display: block;
+        margin-bottom: 6px;
+        color: #374151;
+        font-size: 0.875rem;
+        font-weight: 500;
+    }
+
+    .form-group-modal input,
+    .form-group-modal select,
+    .form-group-modal textarea {
+        width: 100%;
+        padding: 10px 12px;
+        border: 1px solid #d1d5db;
+        border-radius: 6px;
+        font-size: 0.875rem;
+        transition: border-color 0.2s ease;
+        box-sizing: border-box;
+    }
+
+    .form-group-modal input:focus,
+    .form-group-modal select:focus,
+    .form-group-modal textarea:focus {
+        outline: none;
+        border-color: #3b82f6;
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+    }
+
+    .form-group-modal textarea {
+        min-height: 100px;
+        resize: vertical;
+        font-family: 'Courier New', monospace;
+        font-size: 0.8rem;
+    }
+
+    .form-group-modal input[type="checkbox"] {
+        width: auto;
+        margin: 0;
+        transform: scale(1.1);
+    }
+
+    .form-group-modal label[for] {
+        cursor: pointer;
+        font-size: 0.875rem;
+        color: #374151;
+    }
+
+    .section-header {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 20px;
+        padding-bottom: 16px;
+        border-bottom: 1px solid #f3f4f6;
+        justify-content: space-between;
+    }
+
+    .section-title-container {
+        flex: 1;
+    }
+
+    .section-actions {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .section-icon {
+        width: 40px;
+        height: 40px;
+        background: #3b82f6;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 1rem;
+    }
+
+    .section-title {
+        margin: 0;
+        color: #1f2937;
+        font-size: 1.25rem;
+        font-weight: 600;
+    }
+
+    .section-description {
+        color: #6b7280;
+        font-size: 0.875rem;
+        margin: 4px 0 0 0;
+    }
+
+    .config-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 16px 0;
+        border-bottom: 1px solid #f9fafb;
+    }
+
+    .config-item:last-child {
+        border-bottom: none;
+    }
+
+    .config-info {
+        flex: 1;
+    }
+
+    .config-label {
+        font-weight: 500;
+        color: #374151;
+        margin-bottom: 4px;
+    }
+
+    .config-detail {
+        color: #6b7280;
+        font-size: 0.875rem;
+    }
+
+    .config-control {
+        margin-left: 16px;
+    }
+
+    /* Toggle Switch */
+    .toggle-switch {
+        position: relative;
+        width: 48px;
+        height: 24px;
+        background: #d1d5db;
+        border-radius: 12px;
+        cursor: pointer;
+        transition: background 0.2s ease;
+    }
+
+    .toggle-switch.active {
+        background: #10b981;
+    }
+
+    .toggle-switch::before {
+        content: '';
+        position: absolute;
+        top: 2px;
+        left: 2px;
+        width: 20px;
+        height: 20px;
+        background: white;
+        border-radius: 50%;
+        transition: transform 0.2s ease;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+    }
+
+    .toggle-switch.active::before {
+        transform: translateX(24px);
+    }
+
+    /* Inputs */
+    .config-input {
+        padding: 8px 12px;
+        border: 1px solid #d1d5db;
+        border-radius: 6px;
+        font-size: 0.875rem;
+        min-width: 200px;
+    }
+
+    .config-input:focus {
+        outline: none;
+        border-color: #3b82f6;
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+    }
+
+    .config-select {
+        padding: 8px 12px;
+        border: 1px solid #d1d5db;
+        border-radius: 6px;
+        font-size: 0.875rem;
+        min-width: 150px;
+        cursor: pointer;
+        background: white;
+    }
+
+    .config-select:focus {
+        outline: none;
+        border-color: #3b82f6;
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+    }
+
+    /* Buttons */
+    .btn-primary {
+        background: #3b82f6;
+        color: white;
+        border: none;
+        padding: 10px 20px;
+        border-radius: 6px;
+        font-size: 0.875rem;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .btn-primary:hover {
+        background: #2563eb;
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+    }
+
+    .btn-secondary {
+        background: #f9fafb;
+        color: #374151;
+        border: 1px solid #d1d5db;
+        padding: 8px 16px;
+        border-radius: 6px;
+        font-size: 0.875rem;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .btn-secondary:hover {
+        background: #f3f4f6;
+        color: #1f2937;
+    }
+
+    .btn-test {
+        background: #10b981;
+        color: white;
+        border: none;
+        padding: 6px 12px;
+        border-radius: 4px;
+        font-size: 0.75rem;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+
+    .btn-test:hover {
+        background: #059669;
+    }
+
+    .config-actions {
+        display: flex;
+        gap: 12px;
+        margin-top: 24px;
+        padding-top: 20px;
+        border-top: 1px solid #f3f4f6;
+        justify-content: flex-end;
+    }
+
+    /* Status Indicators */
+    .status-indicator {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 8px;
+        border-radius: 12px;
+        font-size: 0.75rem;
+        font-weight: 500;
+    }
+
+    .status-connected {
+        background: #d1fae5;
+        color: #065f46;
+    }
+
+    .status-disconnected {
+        background: #fee2e2;
+        color: #991b1b;
+    }
+
+    .status-warning {
+        background: #fef3c7;
+        color: #92400e;
+    }
+
+    /* Responsividade */
+    @media (max-width: 768px) {
+        .configuracoes-container {
+            flex-direction: column;
+        }
+
+        .config-sidebar {
+            width: 100%;
+            border-right: none;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        .sidebar-nav {
+            display: flex;
+            overflow-x: auto;
+            padding: 16px;
+            gap: 8px;
+        }
+
+        .sidebar-nav .nav-item {
+            padding: 8px 16px;
+            border-radius: 6px;
+            border-left: none;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .sidebar-nav .nav-item.active {
+            background: #3b82f6;
+            color: white;
+        }
+
+        .config-main {
+            padding: 16px;
+        }
+
+        .page-header {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 16px;
+        }
+
+        .config-item {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 12px;
+        }
+
+        .config-control {
+            margin-left: 0;
+        }
+
+        .config-input,
+        .config-select {
+            min-width: 100%;
+        }
+
+        .config-actions {
+            flex-direction: column;
+        }
+
+        .integration-grid {
+            grid-template-columns: 1fr;
+            gap: 16px;
+        }
+
+        .integration-card {
+            height: 135px;
+            padding: 16px;
+        }
+
+        .integration-header {
+            margin-bottom: 8px;
+        }
+
+        .integration-icon {
+            width: 36px;
+            height: 36px;
+            font-size: 1rem;
+        }
+
+        .integration-name {
+            font-size: 1rem;
+            margin-bottom: 4px;
+        }
+
+        .integration-description {
+            font-size: 0.75rem;
+            -webkit-line-clamp: 2;
+        }
+
+        .integration-actions {
+            flex-direction: column;
+        }
+
+        .integration-actions .btn-test,
+        .integration-actions .btn-primary {
+            width: 100%;
+        }
+    }
+
+    /* Responsividade para tablets */
+    @media (max-width: 1024px) and (min-width: 769px) {
+        .integration-grid {
+            grid-template-columns: repeat(2, 1fr);
+            gap: 18px;
+        }
+
+        .integration-card {
+            height: 140px;
+            padding: 18px;
+        }
+
+        .integration-name {
+            font-size: 1.05rem;
+        }
+
+        .integration-description {
+            font-size: 0.8rem;
+        }
+    }
+
+    /* Responsividade para telas pequenas */
+    @media (max-width: 480px) {
+        .integration-grid {
+            gap: 12px;
+        }
+
+        .integration-card {
+            height: 125px;
+            padding: 14px;
+        }
+
+        .integration-header {
+            margin-bottom: 6px;
+        }
+
+        .integration-icon {
+            width: 32px;
+            height: 32px;
+            font-size: 0.9rem;
+        }
+
+        .integration-name {
+            font-size: 0.95rem;
+            margin-bottom: 3px;
+        }
+
+        .integration-description {
+            font-size: 0.7rem;
+            line-height: 1.2;
+            -webkit-line-clamp: 2;
+        }
+    }
+
+    /* Estilos para Palavras-chave */
+    .keywords-container {
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+    }
+
+    /* DataTable para Keywords */
+    .keywords-table-container {
+        background: white;
+        border-radius: 8px;
+        overflow: hidden;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        border: 1px solid #e5e7eb;
+    }
+
+    .keywords-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.875rem;
+    }
+
+    .keywords-table thead {
+        background: #f8f9fa;
+    }
+
+    .keywords-table th {
+        padding: 16px 12px;
+        text-align: left;
+        font-weight: 600;
+        color: #374151;
+        border-bottom: 1px solid #e5e7eb;
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .keywords-table td {
+        padding: 16px 12px;
+        border-bottom: 1px solid #f3f4f6;
+        vertical-align: middle;
+    }
+
+    .keywords-table tbody tr:hover {
+        background: #f9fafb;
+    }
+
+    .keywords-table tbody tr:last-child td {
+        border-bottom: none;
+    }
+
+    .keyword-text {
+        font-weight: 600;
+        color: #1f2937;
+        font-size: 0.9rem;
+        background: #f3f4f6;
+        padding: 4px 8px;
+        border-radius: 4px;
+        display: inline-block;
+        font-family: 'Courier New', monospace;
+    }
+
+    .keyword-leads {
+        color: #059669;
+        font-size: 0.8rem;
+        font-weight: 600;
+        background: #d1fae5;
+        padding: 4px 8px;
+        border-radius: 12px;
+        display: inline-block;
+    }
+
+    .keyword-status {
+        font-size: 0.75rem;
+        font-weight: 600;
+        padding: 4px 8px;
+        border-radius: 12px;
+        display: inline-block;
+    }
+
+    .keyword-status.active {
+        background: #d1fae5;
+        color: #065f46;
+    }
+
+    .keyword-status.inactive {
+        background: #fee2e2;
+        color: #991b1b;
+    }
+
+    .keywords-help {
+        margin-top: 8px;
+    }
+
+    .help-card {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        padding: 20px;
+        display: flex;
+        gap: 16px;
+        align-items: flex-start;
+    }
+
+    .help-icon {
+        width: 40px;
+        height: 40px;
+        background: #fbbf24;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 1.1rem;
+        flex-shrink: 0;
+    }
+
+    .help-content h5 {
+        margin: 0 0 12px 0;
+        color: #1f2937;
+        font-size: 1rem;
+        font-weight: 600;
+    }
+
+    .help-content ul {
+        margin: 0;
+        padding-left: 16px;
+        color: #6b7280;
+        font-size: 0.875rem;
+        line-height: 1.6;
+    }
+
+    .help-content li {
+        margin-bottom: 4px;
+    }
+
+    /* Responsividade para palavras-chave */
+    @media (max-width: 768px) {
+        .keywords-table-container {
+            overflow-x: auto;
+        }
+
+        .keywords-table {
+            min-width: 700px;
+        }
+
+        .keywords-table th,
+        .keywords-table td {
+            padding: 12px 8px;
+        }
+
+        .help-card {
+            flex-direction: column;
+            gap: 12px;
+        }
+    }
+
+    /* Estilos para Gestão de Usuários */
+    .users-container {
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+    }
+
+    .help-icon-btn {
+        background: #3b82f6;
+        color: white;
+        border: none;
+        border-radius: 50%;
+        width: 32px;
+        height: 32px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        font-size: 0.8rem;
+        transition: all 0.2s ease;
+        flex-shrink: 0;
+    }
+
+    .help-icon-btn:hover {
+        background: #2563eb;
+        transform: scale(1.1);
+    }
+
+    /* Filtros da Tabela */
+    .table-filters {
+        display: flex;
+        gap: 16px;
+        align-items: end;
+        background: white;
+        padding: 16px;
+        border-radius: 8px;
+        border: 1px solid #e5e7eb;
+        margin-bottom: 16px;
+        flex-wrap: wrap;
+    }
+
+    .filter-group {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        min-width: 140px;
+    }
+
+    .filter-group:last-child {
+        min-width: auto;
+    }
+
+    .filter-label {
+        font-size: 0.8rem;
+        font-weight: 500;
+        color: #374151;
+        margin: 0;
+    }
+
+    .filter-input {
+        padding: 8px 12px;
+        border: 1px solid #d1d5db;
+        border-radius: 6px;
+        font-size: 0.875rem;
+        transition: border-color 0.2s ease;
+        min-width: 200px;
+    }
+
+    .filter-input:focus {
+        outline: none;
+        border-color: #3b82f6;
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+    }
+
+    .filter-select {
+        padding: 8px 12px;
+        border: 1px solid #d1d5db;
+        border-radius: 6px;
+        font-size: 0.875rem;
+        background: white;
+        cursor: pointer;
+        transition: border-color 0.2s ease;
+    }
+
+    .filter-select:focus {
+        outline: none;
+        border-color: #3b82f6;
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+    }
+
+    .btn-clear-filters {
+        background: #f3f4f6;
+        color: #6b7280;
+        border: 1px solid #d1d5db;
+        padding: 8px 12px;
+        border-radius: 6px;
+        font-size: 0.8rem;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        height: fit-content;
+    }
+
+    .btn-clear-filters:hover {
+        background: #e5e7eb;
+        color: #374151;
+    }
+
+    /* DataTable Styles */
+    .users-table-container {
+        background: white;
+        border-radius: 8px;
+        overflow: hidden;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        border: 1px solid #e5e7eb;
+    }
+
+    .users-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.875rem;
+    }
+
+    .users-table thead {
+        background: #f8f9fa;
+    }
+
+    .users-table th {
+        padding: 16px 12px;
+        text-align: left;
+        font-weight: 600;
+        color: #374151;
+        border-bottom: 1px solid #e5e7eb;
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .users-table td {
+        padding: 16px 12px;
+        border-bottom: 1px solid #f3f4f6;
+        vertical-align: middle;
+    }
+
+    .users-table tbody tr:hover {
+        background: #f9fafb;
+    }
+
+    .users-table tbody tr:last-child td {
+        border-bottom: none;
+    }
+
+    .user-info-cell {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .user-avatar-small {
+        width: 36px;
+        height: 36px;
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 1rem;
+        flex-shrink: 0;
+    }
+
+    .user-name-cell {
+        font-weight: 600;
+        color: #1f2937;
+    }
+
+    .user-role {
+        font-size: 0.75rem;
+        font-weight: 600;
+        padding: 4px 8px;
+        border-radius: 12px;
+        display: inline-block;
+        width: fit-content;
+    }
+
+    .user-role.admin {
+        background: #fef3c7;
+        color: #92400e;
+    }
+
+    .user-role.manager {
+        background: #dbeafe;
+        color: #1e40af;
+    }
+
+    .user-role.operator {
+        background: #d1fae5;
+        color: #065f46;
+    }
+
+    .user-status {
+        font-size: 0.75rem;
+        font-weight: 600;
+        padding: 4px 8px;
+        border-radius: 12px;
+        display: inline-block;
+    }
+
+    .user-status.online {
+        background: #d1fae5;
+        color: #065f46;
+    }
+
+    .user-status.offline {
+        background: #fee2e2;
+        color: #991b1b;
+    }
+
+    .table-actions {
+        display: flex;
+        gap: 8px;
+    }
+
+    .btn-action {
+        width: 32px;
+        height: 32px;
+        border: none;
+        border-radius: 6px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        font-size: 0.8rem;
+    }
+
+    .btn-action.btn-edit {
+        background: #eff6ff;
+        color: #2563eb;
+    }
+
+    .btn-action.btn-edit:hover {
+        background: #dbeafe;
+        color: #1d4ed8;
+    }
+
+    .btn-action.btn-delete {
+        background: #fef2f2;
+        color: #dc2626;
+    }
+
+    .btn-action.btn-delete:hover {
+        background: #fee2e2;
+        color: #b91c1c;
+    }
+
+    /* Modal de Permissões */
+    .permissions-modal-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 20px;
+    }
+
+    /* Modal de Usuário */
+    .user-modal {
+        max-width: 600px;
+        width: 90%;
+    }
+
+    .form-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+        margin-bottom: 25px;
+    }
+
+    .form-group {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .form-group label {
+        font-weight: 600;
+        margin-bottom: 5px;
+        color: #374151;
+    }
+
+    .form-group input {
+        padding: 10px 12px;
+        border: 2px solid #e5e7eb;
+        border-radius: 8px;
+        font-size: 14px;
+        transition: border-color 0.2s;
+    }
+
+    .form-group input:focus {
+        outline: none;
+        border-color: #3b82f6;
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+    }
+
+    .form-help {
+        font-size: 12px;
+        color: #6b7280;
+        margin-top: 4px;
+    }
+
+    .required {
+        color: #ef4444;
+    }
+
+    .form-section {
+        margin-bottom: 25px;
+        padding: 20px;
+        background: #f9fafb;
+        border-radius: 8px;
+        border: 1px solid #e5e7eb;
+    }
+
+    .form-section h4 {
+        margin: 0 0 15px 0;
+        color: #374151;
+        font-size: 16px;
+    }
+
+    .permissions-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 15px;
+    }
+
+    .permission-checkbox {
+        position: relative;
+        padding: 15px;
+        background: white;
+        border-radius: 6px;
+        border: 1px solid #e5e7eb;
+    }
+
+    .permission-checkbox input[type="checkbox"] {
+        position: absolute;
+        opacity: 0;
+        width: 0;
+        height: 0;
+    }
+
+    .permission-checkbox label {
+        display: flex;
+        align-items: center;
+        cursor: pointer;
+        font-weight: 500;
+        color: #374151;
+        position: relative;
+        padding-left: 30px;
+    }
+
+    .permission-checkbox label::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 18px;
+        height: 18px;
+        border: 2px solid #d1d5db;
+        border-radius: 4px;
+        background: white;
+        transition: all 0.2s ease;
+    }
+
+    .permission-checkbox input:checked + label::before {
+        background: #3b82f6;
+        border-color: #3b82f6;
+    }
+
+    .permission-checkbox input:checked + label::after {
+        content: '✓';
+        position: absolute;
+        left: 4px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: white;
+        font-size: 12px;
+        font-weight: bold;
+    }
+
+    .permission-checkbox label i {
+        margin-right: 8px;
+        width: 16px;
+        color: #6b7280;
+        transition: color 0.2s ease;
+    }
+
+    .permission-checkbox input:checked + label {
+        color: #3b82f6;
+    }
+
+    .permission-checkbox input:checked + label i {
+        color: #3b82f6;
+    }
+
+    .permission-checkbox small {
+        margin-top: 8px;
+        font-size: 12px;
+        color: #6b7280;
+        margin-left: 30px;
+        display: block;
+    }
+
+    /* Estilo adicional para checkboxes ativos */
+    .permission-checkbox.checked {
+        border-color: #3b82f6;
+        background: #f0f9ff;
+    }
+
+    /* Hover effect */
+    .permission-checkbox:hover {
+        border-color: #3b82f6;
+        background: #f8fafc;
+    }
+
+    @media (max-width: 768px) {
+        .form-grid {
+            grid-template-columns: 1fr;
+        }
+        
+        .user-modal {
+            width: 95%;
+            margin: 20px auto;
+        }
+    }
+
+    /* Animações para notificações */
+    @keyframes slideInRight {
+        from {
+            transform: translateX(100%);
+            opacity: 0;
+        }
+        to {
+            transform: translateX(0);
+            opacity: 1;
+        }
+    }
+
+    @keyframes slideOutRight {
+        from {
+            transform: translateX(0);
+            opacity: 1;
+        }
+        to {
+            transform: translateX(100%);
+            opacity: 0;
+        }
+    }
+
+    /* Estilos para notificações */
+    .notification {
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+
+    .notification:hover {
+        transform: translateX(-5px);
+        box-shadow: 0 6px 20px rgba(0,0,0,0.25);
+    }
+
+    .notification-content {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .notification-content i {
+        font-size: 18px;
+    }
+
+    .permission-modal-card {
+        background: #f8f9fa;
+        border: 1px solid #e5e7eb;
+        border-radius: 8px;
+        padding: 20px;
+    }
+
+    .permission-modal-header {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 12px;
+    }
+
+    .permission-modal-header h4 {
+        margin: 0;
+        color: #1f2937;
+        font-size: 1.1rem;
+        font-weight: 600;
+    }
+
+    .permission-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 1.1rem;
+        flex-shrink: 0;
+    }
+
+    .permission-icon.admin {
+        background: linear-gradient(135deg, #f59e0b, #d97706);
+    }
+
+    .permission-icon.manager {
+        background: linear-gradient(135deg, #3b82f6, #2563eb);
+    }
+
+    .permission-icon.operator {
+        background: linear-gradient(135deg, #10b981, #059669);
+    }
+
+    .permission-description {
+        margin: 0 0 16px 0;
+        color: #6b7280;
+        font-size: 0.875rem;
+        line-height: 1.5;
+    }
+
+    .permission-list {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .permission-list li {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 8px;
+        font-size: 0.8rem;
+        color: #374151;
+    }
+
+    .permission-list i.fa-check {
+        color: #10b981;
+    }
+
+    .permission-list i.fa-times {
+        color: #ef4444;
+    }
+
+    /* Responsividade para usuários */
+    @media (max-width: 768px) {
+        .section-header {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 16px;
+        }
+
+        .section-actions {
+            width: 100%;
+            justify-content: space-between;
+        }
+
+        .table-filters {
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .filter-group {
+            min-width: 100%;
+        }
+
+        .filter-input {
+            min-width: 100%;
+        }
+
+        .btn-clear-filters {
+            align-self: flex-start;
+        }
+
+        .users-table-container {
+            overflow-x: auto;
+        }
+
+        .users-table {
+            min-width: 600px;
+        }
+
+        .users-table th,
+        .users-table td {
+            padding: 12px 8px;
+        }
+
+        .user-info-cell {
+            gap: 8px;
+        }
+
+        .user-avatar-small {
+            width: 32px;
+            height: 32px;
+            font-size: 0.9rem;
+        }
+
+        .permissions-modal-grid {
+            grid-template-columns: 1fr;
+            gap: 16px;
+        }
+    }
+
+    /* Estilos específicos para a seção CRM */
+    .crm-container {
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+    }
+
+    .crm-section {
+        background: white;
+        border-radius: 12px;
+        border: 1px solid #e5e7eb;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        overflow: hidden;
+        transition: all 0.2s ease;
+    }
+
+    .crm-section:hover {
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        transform: translateY(-2px);
+    }
+
+    .crm-section-header {
+        background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+        padding: 16px 24px;
+        border-bottom: 1px solid #e5e7eb;
+    }
+
+    .crm-section-header h4 {
+        margin: 0;
+        color: #1f2937;
+        font-size: 1.1rem;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .crm-section-header h4 i {
+        color: #3b82f6;
+        font-size: 1rem;
+    }
+
+    .crm-section-content {
+        padding: 24px;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+    }
+
+    /* Botões de ação do CRM */
+    .crm-actions {
+        display: flex;
+        gap: 12px;
+        justify-content: flex-end;
+        padding: 24px;
+        background: #f9fafb;
+        border-top: 1px solid #e5e7eb;
+        margin-top: 24px;
+        border-radius: 12px;
+    }
+
+    .btn-save-config {
+        background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+        color: white;
+        border: none;
+        padding: 12px 24px;
+        border-radius: 8px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        box-shadow: 0 2px 4px rgba(59, 130, 246, 0.2);
+    }
+
+    .btn-save-config:hover {
+        background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+    }
+
+    .btn-reset-config {
+        background: white;
+        color: #6b7280;
+        border: 1px solid #d1d5db;
+        padding: 12px 24px;
+        border-radius: 8px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .btn-reset-config:hover {
+        background: #f9fafb;
+        border-color: #9ca3af;
+        color: #374151;
+    }
+
+    /* Switches personalizados para CRM */
+    .config-switch {
+        position: relative;
+        display: inline-block;
+        width: 50px;
+        height: 24px;
+    }
+
+    .config-switch input {
+        opacity: 0;
+        width: 0;
+        height: 0;
+    }
+
+    .config-slider {
+        position: absolute;
+        cursor: pointer;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background-color: #cbd5e1;
+        transition: 0.3s ease;
+        border-radius: 24px;
+        box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.1);
+    }
+
+    .config-slider:before {
+        position: absolute;
+        content: "";
+        height: 18px;
+        width: 18px;
+        left: 3px;
+        bottom: 3px;
+        background-color: white;
+        transition: 0.3s ease;
+        border-radius: 50%;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+    }
+
+    input:checked + .config-slider {
+        background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+        box-shadow: inset 0 2px 4px rgba(59, 130, 246, 0.2);
+    }
+
+    input:checked + .config-slider:before {
+        transform: translateX(26px);
+        box-shadow: 0 2px 8px rgba(59, 130, 246, 0.3);
+    }
+
+    /* Hover effects para switches */
+    .config-switch:hover .config-slider {
+        box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.15), 0 0 0 3px rgba(59, 130, 246, 0.1);
+    }
+
+    .config-switch:hover input:checked + .config-slider {
+        box-shadow: inset 0 2px 4px rgba(59, 130, 246, 0.3), 0 0 0 3px rgba(59, 130, 246, 0.1);
+    }
+
+    /* Help específico do CRM */
+    .crm-help {
+        margin-top: 24px;
+    }
+
+    .crm-help .help-card {
+        border-left: 4px solid #3b82f6;
+    }
+
+    .crm-help .help-content h5 {
+        color: #1e40af;
+        margin-bottom: 12px;
+    }
+
+    .crm-help .help-content ul li strong {
+        color: #1f2937;
+    }
+
+    /* Estilos específicos para gestão das etapas */
+    .stages-management {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+    }
+
+    .stages-actions {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+
+    .stages-actions button {
+        padding: 10px 16px;
+        border-radius: 8px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        border: none;
+        font-size: 0.9rem;
+    }
+
+    .btn-info {
+        background: linear-gradient(135deg, #06b6d4 0%, #0891b2 100%);
+        color: white;
+        box-shadow: 0 2px 4px rgba(6, 182, 212, 0.2);
+    }
+
+    .btn-info:hover {
+        background: linear-gradient(135deg, #0891b2 0%, #0e7490 100%);
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(6, 182, 212, 0.3);
+    }
+
+    .stages-preview {
+        background: #f8fafc;
+        border: 2px dashed #cbd5e1;
+        border-radius: 12px;
+        padding: 24px;
+        min-height: 200px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.3s ease;
+    }
+
+    .stages-preview:hover {
+        border-color: #94a3b8;
+        background: #f1f5f9;
+    }
+
+    .loading-stages {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+        color: #64748b;
+    }
+
+    .loading-stages i {
+        font-size: 1.5rem;
+        color: #3b82f6;
+    }
+
+    .loading-stages span {
+        font-weight: 500;
+        font-size: 0.9rem;
+    }
+
+    .stages-list {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 16px;
+        width: 100%;
+    }
+
+    .stage-card {
+        background: white;
+        border: 1px solid #e5e7eb;
+        border-radius: 8px;
+        padding: 16px;
+        transition: all 0.2s ease;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    }
+
+    .stage-card:hover {
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        transform: translateY(-2px);
+    }
+
+    .stage-card-header {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 12px;
+        justify-content: space-between;
+    }
+
+    .stage-actions {
+        display: flex;
+        gap: 4px;
+        opacity: 0;
+        transition: opacity 0.2s ease;
+    }
+
+    .stage-card:hover .stage-actions {
+        opacity: 1;
+    }
+
+    .stage-description {
+        margin: 8px 0 0 0;
+        color: #6b7280;
+        font-size: 0.8rem;
+        line-height: 1.4;
+        font-style: italic;
+    }
+
+    .stage-status {
+        font-size: 0.75rem;
+        font-weight: 600;
+        padding: 2px 6px;
+        border-radius: 8px;
+        display: inline-block;
+    }
+
+    .stage-status.active {
+        background: #d1fae5;
+        color: #065f46;
+    }
+
+    .stage-status.inactive {
+        background: #fee2e2;
+        color: #991b1b;
+    }
+
+    .stage-icon {
+        width: 32px;
+        height: 32px;
+        border-radius: 6px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 0.9rem;
+    }
+
+    .stage-info h5 {
+        margin: 0;
+        color: #1f2937;
+        font-size: 1rem;
+        font-weight: 600;
+    }
+
+    .stage-info p {
+        margin: 4px 0 0 0;
+        color: #6b7280;
+        font-size: 0.85rem;
+    }
+
+    .stage-stats {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 12px;
+        padding-top: 12px;
+        border-top: 1px solid #f3f4f6;
+    }
+
+    .stage-leads-count {
+        background: #eff6ff;
+        color: #1e40af;
+        padding: 4px 8px;
+        border-radius: 4px;
+        font-size: 0.8rem;
+        font-weight: 600;
+    }
+
+    .stage-order {
+        color: #9ca3af;
+        font-size: 0.8rem;
+        font-weight: 500;
+    }
+
+    /* Responsividade para CRM */
+    @media (max-width: 768px) {
+        .crm-section-content {
+            padding: 16px;
+            gap: 16px;
+        }
+
+        .crm-section-header {
+            padding: 12px 16px;
+        }
+
+        .crm-actions {
+            flex-direction: column;
+            padding: 16px;
+        }
+
+        .crm-actions button {
+            width: 100%;
+            justify-content: center;
+        }
+
+        .stages-actions {
+            flex-direction: column;
+        }
+
+        .stages-actions button {
+            width: 100%;
+            justify-content: center;
+        }
+
+        .stages-list {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="configuracoes-container">
+    <!-- Sidebar Menu -->
+    <div class="config-sidebar">
+        <div class="sidebar-header">
+            <h3>Configurações</h3>
+        </div>
+        <nav class="sidebar-nav">
+            <a href="#integracoes" class="nav-item active" onclick="showSection('integracoes', this)">
+                <i class="fas fa-plug"></i>
+                <span>Integrações</span>
+            </a>
+            <a href="#notificacoes" class="nav-item" onclick="showSection('notificacoes', this)">
+                <i class="fas fa-bell"></i>
+                <span>Notificações</span>
+            </a>
+            <a href="#sistema" class="nav-item" onclick="showSection('sistema', this)">
+                <i class="fas fa-cog"></i>
+                <span>Sistema</span>
+            </a>
+            <a href="#usuarios" class="nav-item" onclick="showSection('usuarios', this)">
+                <i class="fas fa-users"></i>
+                <span>Gestão de Usuários</span>
+            </a>
+            <a href="#palavras-chave" class="nav-item" onclick="showSection('palavras-chave', this)">
+                <i class="fas fa-tags"></i>
+                <span>Palavras-chave</span>
+            </a>
+            <a href="#crm" class="nav-item" onclick="showSection('crm', this)">
+                <i class="fas fa-chart-line"></i>
+                <span>CRM</span>
+            </a>
+        </nav>
+    </div>
+
+    <!-- Conteúdo Principal -->
+    <div class="config-main">
+        <!-- Header da Página -->
+        <div class="page-header">
+            <div>
+                <h1 class="page-title">Configurações</h1>
+                <p class="page-description">Configure as preferências e integrações do sistema</p>
+            </div>
+        </div>
+
+        <!-- Grid de Configurações -->
+        <div class="config-content">
+        
+        <!-- Seção: Integrações -->
+        <div class="config-section active" id="integracoes" data-section="integracoes">
+            <div class="section-header">
+                <div class="section-icon">
+                    <i class="fas fa-plug"></i>
+                </div>
+                <div class="section-title-container">
+                    <h3 class="section-title">Integrações</h3>
+                    <p class="section-description">Configure conexões com sistemas externos</p>
+                </div>
+            </div>
+
+            <!-- Grid de Cards de Integração -->
+            <div class="integration-grid">
+                
+                <!-- Card HubSpot -->
+                <div class="integration-card" onclick="openIntegrationModal('hubspot')">
+                    <div class="integration-header">
+                        <div class="integration-icon hubspot">
+                            <i class="fas fa-hubspot"></i>
+                        </div>
+                        <div class="integration-status">
+                            <span class="status-indicator status-disconnected">
+                                <i class="fas fa-times-circle"></i>
+                            </span>
+                        </div>
+                    </div>
+                    <div class="integration-info">
+                        <h4 class="integration-name">HubSpot</h4>
+                        <p class="integration-description">Sincronize leads e contatos com seu CRM HubSpot</p>
+                    </div>
+                </div>
+
+                <!-- Card Matrix -->
+                <div class="integration-card" onclick="openIntegrationModal('matrix')">
+                    <div class="integration-header">
+                        <div class="integration-icon matrix">
+                            <i class="fas fa-project-diagram"></i>
+                        </div>
+                        <div class="integration-status">
+                            <span class="status-indicator status-warning">
+                                <i class="fas fa-exclamation-triangle"></i>
+                            </span>
+                        </div>
+                    </div>
+                    <div class="integration-info">
+                        <h4 class="integration-name">Matrix</h4>
+                        <p class="integration-description">Conecte com a plataforma Matrix para comunicação descentralizada</p>
+                    </div>
+                </div>
+
+                <!-- Card N8N -->
+                <div class="integration-card" onclick="openIntegrationModal('n8n')">
+                    <div class="integration-header">
+                        <div class="integration-icon n8n">
+                            <i class="fas fa-cogs"></i>
+                        </div>
+                        <div class="integration-status">
+                            <span class="status-indicator status-connected">
+                                <i class="fas fa-check-circle"></i>
+                            </span>
+                        </div>
+                    </div>
+                    <div class="integration-info">
+                        <h4 class="integration-name">N8N</h4>
+                        <p class="integration-description">Automatize fluxos de trabalho com a plataforma N8N</p>
+                    </div>
+                </div>
+
+                <!-- Card Webhook -->
+                <div class="integration-card" onclick="openIntegrationModal('webhook')">
+                    <div class="integration-header">
+                        <div class="integration-icon webhook">
+                            <i class="fas fa-exchange-alt"></i>
+                        </div>
+                        <div class="integration-status">
+                            <span class="status-indicator status-disconnected">
+                                <i class="fas fa-times-circle"></i>
+                            </span>
+                        </div>
+                    </div>
+                    <div class="integration-info">
+                        <h4 class="integration-name">Webhook</h4>
+                        <p class="integration-description">Configure webhooks personalizados para integração com sistemas externos</p>
+                    </div>
+                </div>
+
+                <!-- Card OpenAI -->
+                <div class="integration-card" onclick="openIntegrationModal('openai')">
+                    <div class="integration-header">
+                        <div class="integration-icon openai">
+                            <i class="fas fa-robot"></i>
+                        </div>
+                        <div class="integration-status">
+                            <span class="status-indicator status-disconnected">
+                                <i class="fas fa-times-circle"></i>
+                            </span>
+                        </div>
+                    </div>
+                    <div class="integration-info">
+                        <h4 class="integration-name">OpenAI</h4>
+                        <p class="integration-description">Integre com a OpenAI para respostas automáticas inteligentes</p>
+                    </div>
+                </div>
+
+                <!-- Cards Em Breve -->
+                <div class="integration-card coming-soon">
+                    <div class="coming-soon-badge">Em Breve</div>
+                    <div class="integration-header">
+                        <div class="integration-icon mk-solutions">
+                            <i class="fas fa-chart-line"></i>
+                        </div>
+                        <div class="integration-status">
+                            <span class="status-indicator status-warning">
+                                <i class="fas fa-clock"></i>
+                            </span>
+                        </div>
+                    </div>
+                    <div class="integration-info">
+                        <h4 class="integration-name">MK Solutions</h4>
+                        <p class="integration-description">Plataforma completa de marketing digital e automação de campanhas</p>
+                    </div>
+                </div>
+
+                <div class="integration-card coming-soon">
+                    <div class="coming-soon-badge">Em Breve</div>
+                    <div class="integration-header">
+                        <div class="integration-icon sgp-erp">
+                            <i class="fas fa-building"></i>
+                        </div>
+                        <div class="integration-status">
+                            <span class="status-indicator status-warning">
+                                <i class="fas fa-clock"></i>
+                            </span>
+                        </div>
+                    </div>
+                    <div class="integration-info">
+                        <h4 class="integration-name">SGP ERP</h4>
+                        <p class="integration-description">Sistema de gestão empresarial completo para controle financeiro e estoque</p>
+                    </div>
+                </div>
+
+                <div class="integration-card coming-soon">
+                    <div class="coming-soon-badge">Em Breve</div>
+                    <div class="integration-header">
+                        <div class="integration-icon ixc-soft">
+                            <i class="fas fa-network-wired"></i>
+                        </div>
+                        <div class="integration-status">
+                            <span class="status-indicator status-warning">
+                                <i class="fas fa-clock"></i>
+                            </span>
+                        </div>
+                    </div>
+                    <div class="integration-info">
+                        <h4 class="integration-name">IXC Soft</h4>
+                        <p class="integration-description">Sistema de gestão para provedores de internet com controle de clientes</p>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Seção: Notificações -->
+        <div class="config-section" id="notificacoes" data-section="notificacoes">
+            <div class="section-header">
+                <div class="section-icon">
+                    <i class="fas fa-bell"></i>
+                </div>
+                <div class="section-title-container">
+                    <h3 class="section-title">Notificações</h3>
+                    <p class="section-description">Configure alertas e notificações</p>
+                </div>
+                <div class="section-actions">
+                    <button class="btn-primary" onclick="salvarNotificacoes()">
+                        <i class="fas fa-save"></i>
+                        Salvar Alterações
+                    </button>
+                </div>
+            </div>
+
+            <div class="config-item">
+                <div class="config-info">
+                    <div class="config-label">Novos Leads</div>
+                    <div class="config-detail">Notificar quando um novo lead for cadastrado</div>
+                </div>
+                <div class="config-control">
+                    <div class="toggle-switch active" onclick="toggleSwitch(this)"></div>
+                </div>
+            </div>
+
+            <div class="config-item">
+                <div class="config-info">
+                    <div class="config-label">Vendas Realizadas</div>
+                    <div class="config-detail">Notificar quando uma venda for confirmada</div>
+                </div>
+                <div class="config-control">
+                    <div class="toggle-switch active" onclick="toggleSwitch(this)"></div>
+                </div>
+            </div>
+
+            <div class="config-item">
+                <div class="config-info">
+                    <div class="config-label">Leads Inativos</div>
+                    <div class="config-detail">Alertar sobre leads sem interação há mais de X dias</div>
+                </div>
+                <div class="config-control">
+                    <input type="number" class="config-input" value="7" min="1" max="30" style="width: 80px;">
+                    <span style="margin-left: 8px; color: #6b7280; font-size: 0.875rem;">dias</span>
+                </div>
+            </div>
+
+            <div class="config-item">
+                <div class="config-info">
+                    <div class="config-label">Email de Notificações</div>
+                    <div class="config-detail">Endereço para receber alertas importantes</div>
+                </div>
+                <div class="config-control">
+                    <input type="email" class="config-input" placeholder="admin@empresa.com" value="admin@robocrm.com">
+                </div>
+            </div>
+        </div>
+
+
+
+        <!-- Seção: Sistema -->
+        <div class="config-section" id="sistema" data-section="sistema">
+            <div class="section-header">
+                <div class="section-icon">
+                    <i class="fas fa-cog"></i>
+                </div>
+                <div class="section-title-container">
+                    <h3 class="section-title">Sistema</h3>
+                    <p class="section-description">Configurações gerais da plataforma</p>
+                </div>
+                <div class="section-actions">
+                    <button class="btn-primary" onclick="salvarSistema()">
+                        <i class="fas fa-save"></i>
+                        Salvar Alterações
+                    </button>
+                </div>
+            </div>
+
+            <div class="config-item">
+                <div class="config-info">
+                    <div class="config-label">Fuso Horário</div>
+                    <div class="config-detail">Fuso horário para agendamentos e relatórios</div>
+                </div>
+                <div class="config-control">
+                    <select class="config-select">
+                        <option value="America/Sao_Paulo" selected>São Paulo (UTC-3)</option>
+                        <option value="America/Manaus">Manaus (UTC-4)</option>
+                        <option value="America/Rio_Branco">Rio Branco (UTC-5)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="config-item">
+                <div class="config-info">
+                    <div class="config-label">Backup Automático</div>
+                    <div class="config-detail">Backup diário dos dados principais</div>
+                </div>
+                <div class="config-control">
+                    <div class="toggle-switch active" onclick="toggleSwitch(this)"></div>
+                </div>
+            </div>
+
+            <div class="config-item">
+                <div class="config-info">
+                    <div class="config-label">Modo de Desenvolvimento</div>
+                    <div class="config-detail">Ativar logs detalhados e ferramentas de debug</div>
+                </div>
+                <div class="config-control">
+                    <div class="toggle-switch" onclick="toggleSwitch(this)"></div>
+                </div>
+            </div>
+
+            <div class="config-item">
+                <div class="config-info">
+                    <div class="config-label">Limpeza Automática</div>
+                    <div class="config-detail">Remover dados antigos automaticamente</div>
+                </div>
+                <div class="config-control">
+                    <select class="config-select">
+                        <option value="never">Nunca</option>
+                        <option value="30">30 dias</option>
+                        <option value="90" selected>90 dias</option>
+                        <option value="180">180 dias</option>
+                        <option value="365">1 ano</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+
+
+        <!-- Seção: Gestão de Usuários -->
+        <div class="config-section" id="usuarios" data-section="usuarios">
+            <div class="section-header">
+                <div class="section-icon">
+                    <i class="fas fa-users"></i>
+                </div>
+                <div class="section-title-container">
+                    <h3 class="section-title">Gestão de Usuários</h3>
+                    <p class="section-description">Gerencie usuários, permissões e perfis de acesso</p>
+                </div>
+                <div class="section-actions">
+                    <button class="help-icon-btn" onclick="openPermissionsModal()" title="Ver informações sobre permissões">
+                        <i class="fas fa-question-circle"></i>
+                    </button>
+                    <button class="btn-primary" onclick="adicionarUsuario()">
+                        <i class="fas fa-user-plus"></i>
+                        Adicionar Usuário
+                    </button>
+                </div>
+            </div>
+
+            <div class="users-container">
+                <!-- Filtros da Tabela -->
+                <div class="table-filters">
+                    <div class="filter-group">
+                        <label class="filter-label">Buscar:</label>
+                        <input type="text" class="filter-input" id="searchFilter" placeholder="Nome, email ou perfil..." onkeyup="filterUsers()">
+                </div>
+                    <div class="filter-group">
+                        <label class="filter-label">Perfil:</label>
+                        <select class="filter-select" id="roleFilter" onchange="filterUsers()">
+                            <option value="">Todos</option>
+                            <option value="admin">Administrador</option>
+                            <option value="manager">Gerente</option>
+                            <option value="operator">Operador</option>
+                    </select>
+                </div>
+                    <div class="filter-group">
+                        <label class="filter-label">Status:</label>
+                        <select class="filter-select" id="statusFilter" onchange="filterUsers()">
+                            <option value="">Todos</option>
+                            <option value="online">Online</option>
+                            <option value="offline">Offline</option>
+                        </select>
+            </div>
+                    <div class="filter-group">
+                        <button class="btn-clear-filters" onclick="clearFilters()">
+                            <i class="fas fa-times"></i>
+                            Limpar Filtros
+                        </button>
+                </div>
+            </div>
+
+                <div class="users-table-container">
+                    <table class="users-table" id="usersTable">
+                        <thead>
+                            <tr>
+                                <th>Usuário</th>
+                                <th>Email</th>
+                                <th>Perfil</th>
+                                <th>Status</th>
+                                <th>Último Acesso</th>
+                                <th>Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Os usuários serão carregados dinamicamente via JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Seção: Palavras-chave -->
+        <div class="config-section" id="palavras-chave" data-section="palavras-chave">
+            <div class="section-header">
+                <div class="section-icon">
+                    <i class="fas fa-tags"></i>
+                </div>
+                <div class="section-title-container">
+                    <h3 class="section-title">Palavras-chave de Marketing</h3>
+                    <p class="section-description">Configure palavras-chave para identificar campanhas de marketing</p>
+                </div>
+            </div>
+
+            <div class="keywords-container">
+                <!-- Filtros da Tabela de Palavras-chave -->
+                <div class="table-filters">
+                    <div class="filter-group">
+                        <label class="filter-label">Buscar:</label>
+                        <input type="text" class="filter-input" id="keywordSearchFilter" placeholder="Palavra-chave ou campanha..." onkeyup="filterKeywords()">
+                </div>
+                    <div class="filter-group">
+                        <label class="filter-label">Status:</label>
+                        <select class="filter-select" id="keywordStatusFilter" onchange="filterKeywords()">
+                            <option value="">Todos</option>
+                            <option value="active">Ativo</option>
+                            <option value="inactive">Inativo</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <button class="btn-clear-filters" onclick="clearKeywordFilters()">
+                            <i class="fas fa-times"></i>
+                            Limpar Filtros
+                        </button>
+                    </div>
+                    <div class="filter-group">
+                        <button class="btn-primary" onclick="adicionarPalavraChave()">
+                            <i class="fas fa-plus"></i>
+                            Adicionar Palavra-chave
+                        </button>
+                </div>
+            </div>
+
+                <div class="keywords-table-container">
+                    <table class="keywords-table" id="keywordsTable">
+                        <thead>
+                            <tr>
+                                <th>Palavra-chave</th>
+                                <th>Campanha</th>
+                                <th>Leads Capturados</th>
+                                <th>Status</th>
+                                <th>Última Captura</th>
+                                <th>Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="keywordsTableBody">
+                            <tr>
+                                <td>
+                                    <span class="keyword-text">facebook</span>
+                                </td>
+                                <td>Facebook Ads</td>
+                                <td>
+                                    <span class="keyword-leads">23 leads</span>
+                                </td>
+                                <td>
+                                    <span class="keyword-status active">Ativo</span>
+                                </td>
+                                <td>2 horas atrás</td>
+                                <td>
+                                    <div class="table-actions">
+                                        <button class="btn-action btn-edit" onclick="editarPalavraChave(1)" title="Editar">
+                                            <i class="fas fa-edit"></i>
+                                        </button>
+                                        <button class="btn-action btn-delete" onclick="removerPalavraChave(1)" title="Remover">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                </div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>
+                                    <span class="keyword-text">google</span>
+                                </td>
+                                <td>Google Ads</td>
+                                <td>
+                                    <span class="keyword-leads">45 leads</span>
+                                </td>
+                                <td>
+                                    <span class="keyword-status active">Ativo</span>
+                                </td>
+                                <td>1 hora atrás</td>
+                                <td>
+                                    <div class="table-actions">
+                                        <button class="btn-action btn-edit" onclick="editarPalavraChave(2)" title="Editar">
+                                            <i class="fas fa-edit"></i>
+                                        </button>
+                                        <button class="btn-action btn-delete" onclick="removerPalavraChave(2)" title="Remover">
+                                            <i class="fas fa-trash"></i>
+                    </button>
+                </div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>
+                                    <span class="keyword-text">instagram</span>
+                                </td>
+                                <td>Instagram Stories</td>
+                                <td>
+                                    <span class="keyword-leads">12 leads</span>
+                                </td>
+                                <td>
+                                    <span class="keyword-status active">Ativo</span>
+                                </td>
+                                <td>4 horas atrás</td>
+                                <td>
+                                    <div class="table-actions">
+                                        <button class="btn-action btn-edit" onclick="editarPalavraChave(3)" title="Editar">
+                                            <i class="fas fa-edit"></i>
+                                        </button>
+                                        <button class="btn-action btn-delete" onclick="removerPalavraChave(3)" title="Remover">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+            </div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>
+                                    <span class="keyword-text">whatsapp</span>
+                                </td>
+                                <td>WhatsApp Business</td>
+                                <td>
+                                    <span class="keyword-leads">67 leads</span>
+                                </td>
+                                <td>
+                                    <span class="keyword-status active">Ativo</span>
+                                </td>
+                                <td>30 min atrás</td>
+                                <td>
+                                    <div class="table-actions">
+                                        <button class="btn-action btn-edit" onclick="editarPalavraChave(4)" title="Editar">
+                                            <i class="fas fa-edit"></i>
+                                        </button>
+                                        <button class="btn-action btn-delete" onclick="removerPalavraChave(4)" title="Remover">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                </div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>
+                                    <span class="keyword-text">youtube</span>
+                                </td>
+                                <td>YouTube Ads</td>
+                                <td>
+                                    <span class="keyword-leads">8 leads</span>
+                                </td>
+                                <td>
+                                    <span class="keyword-status inactive">Inativo</span>
+                                </td>
+                                <td>2 dias atrás</td>
+                                <td>
+                                    <div class="table-actions">
+                                        <button class="btn-action btn-edit" onclick="editarPalavraChave(5)" title="Editar">
+                                            <i class="fas fa-edit"></i>
+                                        </button>
+                                        <button class="btn-action btn-delete" onclick="removerPalavraChave(5)" title="Remover">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                </div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>
+                                    <span class="keyword-text">linkedin</span>
+                                </td>
+                                <td>LinkedIn Ads</td>
+                                <td>
+                                    <span class="keyword-leads">15 leads</span>
+                                </td>
+                                <td>
+                                    <span class="keyword-status active">Ativo</span>
+                                </td>
+                                <td>6 horas atrás</td>
+                                <td>
+                                    <div class="table-actions">
+                                        <button class="btn-action btn-edit" onclick="editarPalavraChave(6)" title="Editar">
+                                            <i class="fas fa-edit"></i>
+                                        </button>
+                                        <button class="btn-action btn-delete" onclick="removerPalavraChave(6)" title="Remover">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+            </div>
+
+                <div class="keywords-help">
+                    <div class="help-card">
+                        <div class="help-icon">
+                            <i class="fas fa-lightbulb"></i>
+                </div>
+                        <div class="help-content">
+                            <h5>Como funciona?</h5>
+                            <ul>
+                                <li>O sistema analisa a URL de onde o lead chegou</li>
+                                <li>Verifica parâmetros UTM (utm_source, utm_campaign, utm_medium)</li>
+                                <li>Busca as palavras-chave configuradas nesses dados</li>
+                                <li>Atribui automaticamente a campanha correspondente ao lead</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Seção: CRM -->
+        <div class="config-section" id="crm" data-section="crm">
+            <div class="section-header">
+                <div class="section-icon">
+                    <i class="fas fa-layer-group"></i>
+                </div>
+                <div class="section-title-container">
+                    <h3 class="section-title">Etapas do Pipeline</h3>
+                    <p class="section-description">Gerencie as etapas do seu funil de vendas</p>
+                </div>
+                <div class="section-actions">
+                    <button class="help-icon-btn" onclick="openPipelineHelpModal()" title="Como funciona o pipeline">
+                        <i class="fas fa-question-circle"></i>
+                    </button>
+                    <button class="btn-primary" onclick="adicionarEtapa()">
+                        <i class="fas fa-plus"></i>
+                        Adicionar Etapa
+                    </button>
+                            </div>
+                        </div>
+
+            <div class="stages-management-container">
+                <!-- Filtros das Etapas -->
+                <div class="table-filters" style="margin-bottom: 16px;">
+                    <div class="filter-group">
+                        <label class="filter-label">Buscar:</label>
+                        <input type="text" class="filter-input" id="stageSearchFilter" placeholder="Nome da etapa..." onkeyup="filterStages()">
+                            </div>
+                    <div class="filter-group">
+                        <label class="filter-label">Status:</label>
+                        <select class="filter-select" id="stageStatusFilter" onchange="filterStages()">
+                            <option value="">Todas</option>
+                            <option value="true">Ativas</option>
+                            <option value="false">Inativas</option>
+                                </select>
+                            </div>
+                    <div class="filter-group">
+                        <button class="btn-clear-filters" onclick="clearStageFilters()">
+                            <i class="fas fa-times"></i>
+                            Limpar Filtros
+                        </button>
+                            </div>
+                        </div>
+
+                <!-- Lista de Etapas -->
+                            <div class="stages-preview" id="stagesPreview">
+                                <div class="loading-stages">
+                                    <i class="fas fa-spinner fa-spin"></i>
+                                    <span>Carregando etapas...</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+    </div>
+</div>
+
+<!-- Modal de Configuração de Integração -->
+<div class="modal-overlay" id="integrationModal">
+    <div class="modal-integration">
+        <div class="modal-header">
+            <h3 class="modal-title" id="integrationModalTitle">Configurar Integração</h3>
+            <button class="modal-close" onclick="closeIntegrationModal()">&times;</button>
+        </div>
+        
+        <div class="modal-content" id="integrationModalContent">
+            <!-- Conteúdo será carregado dinamicamente -->
+        </div>
+        
+        <div class="modal-footer">
+            <button class="btn-secondary" onclick="closeIntegrationModal()">Cancelar</button>
+            <button class="btn-test" id="btnTesting" onclick="testarIntegracaoModal()">Testar Conexão</button>
+            <button class="btn-primary" onclick="salvarIntegracaoModal()">Salvar</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal para Adicionar/Editar Palavra-chave -->
+<div class="modal-overlay" id="keywordModal">
+    <div class="modal-integration">
+        <div class="modal-header">
+            <h3 class="modal-title" id="keywordModalTitle">Adicionar Palavra-chave</h3>
+            <button class="modal-close" onclick="closeKeywordModal()">&times;</button>
+        </div>
+        
+        <div class="modal-content">
+            <div class="form-section-modal">
+                <div class="form-section-title">
+                    <div class="integration-icon-modal" style="background: linear-gradient(135deg, #f59e0b, #d97706);">
+                        <i class="fas fa-tags"></i>
+                    </div>
+                    <div>
+                        <h4 style="margin: 0; color: #1f2937; font-size: 1.1rem; font-weight: 600;">Configurar Palavra-chave</h4>
+                        <p style="margin: 4px 0 0 0; color: #6b7280; font-size: 0.875rem;">Defina a palavra-chave e a campanha correspondente</p>
+                    </div>
+                </div>
+
+                <div class="form-group-modal">
+                    <label>Palavra-chave *</label>
+                    <input type="text" id="keywordText" placeholder="Ex: facebook, google, instagram" required>
+                    <small style="color: #6b7280; font-size: 0.75rem;">Esta palavra será buscada nas URLs e parâmetros UTM</small>
+                </div>
+
+                <div class="form-group-modal">
+                    <label>Nome da Campanha *</label>
+                    <input type="text" id="keywordCampaign" placeholder="Ex: Facebook Ads, Google AdWords" required>
+                    <small style="color: #6b7280; font-size: 0.75rem;">Nome descritivo da campanha de marketing</small>
+                </div>
+
+                <div class="form-group-modal">
+                    <label>Descrição (Opcional)</label>
+                    <textarea id="keywordDescription" placeholder="Descrição adicional sobre esta campanha..."></textarea>
+                </div>
+
+                <div class="form-group-modal">
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <input type="checkbox" id="keywordActive" checked>
+                        <label for="keywordActive" style="margin: 0; font-weight: normal; cursor: pointer;">
+                            Ativa (a palavra-chave será utilizada na identificação)
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="modal-footer">
+            <button class="btn-secondary" onclick="closeKeywordModal()">Cancelar</button>
+            <button class="btn-primary" onclick="salvarPalavraChave()">
+                <span id="btnSaveText">Salvar</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal de Informações sobre Permissões -->
+<div class="modal-overlay" id="permissionsModal">
+    <div class="modal-integration">
+        <div class="modal-header">
+            <h3 class="modal-title">Perfis de Permissão</h3>
+            <button class="modal-close" onclick="closePermissionsModal()">&times;</button>
+        </div>
+        
+        <div class="modal-content">
+            <div class="permissions-modal-grid">
+                <div class="permission-modal-card">
+                    <div class="permission-modal-header">
+                        <div class="permission-icon admin">
+                            <i class="fas fa-crown"></i>
+                        </div>
+                        <h4>Administrador</h4>
+                    </div>
+                    <p class="permission-description">Acesso completo ao sistema com todas as permissões.</p>
+                    <ul class="permission-list">
+                        <li><i class="fas fa-check"></i> Gerenciar usuários e permissões</li>
+                        <li><i class="fas fa-check"></i> Configurar sistema e integrações</li>
+                        <li><i class="fas fa-check"></i> Acessar todos os relatórios</li>
+                        <li><i class="fas fa-check"></i> Gerenciar leads e vendas</li>
+                        <li><i class="fas fa-check"></i> Configurar campanhas e automações</li>
+                        <li><i class="fas fa-check"></i> Fazer backup e restauração</li>
+                    </ul>
+                </div>
+
+                <div class="permission-modal-card">
+                    <div class="permission-modal-header">
+                        <div class="permission-icon manager">
+                            <i class="fas fa-user-tie"></i>
+                        </div>
+                        <h4>Gerente</h4>
+                    </div>
+                    <p class="permission-description">Gerenciamento de vendas e supervisão da equipe.</p>
+                    <ul class="permission-list">
+                        <li><i class="fas fa-check"></i> Gerenciar leads e pipeline</li>
+                        <li><i class="fas fa-check"></i> Acessar relatórios de vendas</li>
+                        <li><i class="fas fa-check"></i> Gerenciar equipe de vendedores</li>
+                        <li><i class="fas fa-check"></i> Configurações básicas do sistema</li>
+                        <li><i class="fas fa-check"></i> Visualizar métricas e KPIs</li>
+                        <li><i class="fas fa-times"></i> Gerenciar usuários</li>
+                    </ul>
+                </div>
+
+                <div class="permission-modal-card">
+                    <div class="permission-modal-header">
+                        <div class="permission-icon operator">
+                            <i class="fas fa-headset"></i>
+                        </div>
+                        <h4>Operador</h4>
+                    </div>
+                    <p class="permission-description">Atendimento direto aos leads e operações básicas.</p>
+                    <ul class="permission-list">
+                        <li><i class="fas fa-check"></i> Atender e qualificar leads</li>
+                        <li><i class="fas fa-check"></i> Atualizar informações de contato</li>
+                        <li><i class="fas fa-check"></i> Visualizar relatórios básicos</li>
+                        <li><i class="fas fa-check"></i> Registrar atividades e follow-ups</li>
+                        <li><i class="fas fa-times"></i> Gerenciar outros usuários</li>
+                        <li><i class="fas fa-times"></i> Configurar sistema</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        
+        <div class="modal-footer">
+            <button class="btn-primary" onclick="closePermissionsModal()">
+                Entendi
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal de Usuário -->
+<div id="userModal" class="modal-overlay">
+    <div class="modal-integration">
+        <div class="modal-header">
+            <h3 class="modal-title" id="userModalTitle">
+                <i class="fas fa-user-plus"></i>
+                Adicionar Usuário
+            </h3>
+            <button class="modal-close" onclick="closeUserModal()">&times;</button>
+        </div>
+        
+        <div class="modal-content">
+            <form id="userForm">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="username">Nome de usuário <span class="required">*</span></label>
+                        <input type="text" id="username" name="username" required>
+                        <small class="form-help">150 caracteres ou menos. Apenas letras, dígitos e @/./+/-/_</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="email">Email</label>
+                        <input type="email" id="email" name="email">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="firstName">Nome</label>
+                        <input type="text" id="firstName" name="first_name">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="lastName">Sobrenome</label>
+                        <input type="text" id="lastName" name="last_name">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="password">Senha <span class="required" id="passwordRequired">*</span></label>
+                        <input type="password" id="password" name="password">
+                        <small class="form-help" id="passwordHelp">Mínimo 8 caracteres</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="confirmPassword">Confirmar senha</label>
+                        <input type="password" id="confirmPassword" name="confirm_password">
+                    </div>
+                </div>
+
+                <div class="form-section">
+                    <h4>Permissões</h4>
+                    <div class="permissions-grid">
+                        <div class="permission-checkbox">
+                            <input type="checkbox" id="isActive" name="is_active" checked>
+                            <label for="isActive">
+                                <i class="fas fa-check-circle"></i>
+                                Usuário ativo
+                            </label>
+                            <small>Desmarque para desativar a conta sem excluí-la</small>
+                        </div>
+
+                        <div class="permission-checkbox">
+                            <input type="checkbox" id="isStaff" name="is_staff">
+                            <label for="isStaff">
+                                <i class="fas fa-user-tie"></i>
+                                Acesso ao admin
+                            </label>
+                            <small>Permite login no painel administrativo</small>
+                        </div>
+
+                        <div class="permission-checkbox">
+                            <input type="checkbox" id="isSuperuser" name="is_superuser">
+                            <label for="isSuperuser">
+                                <i class="fas fa-crown"></i>
+                                Super usuário
+                            </label>
+                            <small>Permissões totais sem restrições</small>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-section" id="groupsSection" style="display: none;">
+                    <h4>Grupos</h4>
+                    <div id="groupsContainer">
+                        <!-- Grupos serão carregados dinamicamente -->
+                    </div>
+                </div>
+            </form>
+        </div>
+        
+        <div class="modal-footer">
+            <button type="button" class="btn-secondary" onclick="closeUserModal()">
+                Cancelar
+            </button>
+            <button type="button" class="btn-primary" onclick="salvarUsuario()">
+                <i class="fas fa-save"></i>
+                <span id="saveButtonText">Salvar</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal para Adicionar/Editar Etapa -->
+<div class="modal-overlay" id="stageModal">
+    <div class="modal-integration">
+        <div class="modal-header">
+            <h3 class="modal-title" id="stageModalTitle">Adicionar Etapa</h3>
+            <button class="modal-close" onclick="closeStageModal()">&times;</button>
+        </div>
+        
+        <div class="modal-content">
+            <div class="form-section-modal">
+                <div class="form-section-title">
+                    <div class="integration-icon-modal" style="background: linear-gradient(135deg, #10b981, #059669);">
+                        <i class="fas fa-layer-group"></i>
+                    </div>
+                    <div>
+                        <h4 style="margin: 0; color: #1f2937; font-size: 1.1rem; font-weight: 600;">Configurar Etapa</h4>
+                        <p style="margin: 4px 0 0 0; color: #6b7280; font-size: 0.875rem;">Configure os detalhes da etapa do pipeline</p>
+                    </div>
+                </div>
+
+                <div class="form-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 20px;">
+                    <div class="form-group-modal">
+                        <label>Nome da Etapa *</label>
+                        <input type="text" id="stageName" placeholder="Ex: Contato Inicial, Proposta, Fechamento" required>
+                        <small style="color: #6b7280; font-size: 0.75rem;">Nome que será exibido no kanban</small>
+                    </div>
+
+                    <div class="form-group-modal">
+                        <label>Código da Etapa *</label>
+                        <input type="text" id="stageCode" placeholder="Ex: CONTATO_INICIAL" required>
+                        <small style="color: #6b7280; font-size: 0.75rem;">Identificador único (sem espaços)</small>
+                    </div>
+                </div>
+
+                <div class="form-group-modal">
+                    <label>Descrição</label>
+                    <textarea id="stageDescription" placeholder="Descreva o objetivo desta etapa..."></textarea>
+                </div>
+
+                <div class="form-group-modal">
+                    <label>Ordem *</label>
+                    <input type="number" id="stageOrder" min="1" value="1" required>
+                    <small style="color: #6b7280; font-size: 0.75rem;">Posição no pipeline (ordem de exibição)</small>
+                </div>
+
+                <div class="form-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                    <div class="form-group-modal">
+                        <label>Cor Primária</label>
+                        <input type="color" id="stagePrimaryColor" value="#3b82f6">
+                    </div>
+
+                    <div class="form-group-modal">
+                        <label>Ícone</label>
+                        <select id="stageIcon">
+                            <option value="fas fa-user">👤 Usuário</option>
+                            <option value="fas fa-phone">📞 Telefone</option>
+                            <option value="fas fa-envelope">✉️ Email</option>
+                            <option value="fas fa-handshake">🤝 Negociação</option>
+                            <option value="fas fa-file-contract">📄 Contrato</option>
+                            <option value="fas fa-check-circle">✅ Sucesso</option>
+                            <option value="fas fa-times-circle">❌ Perdido</option>
+                            <option value="fas fa-clock">⏰ Aguardando</option>
+                            <option value="fas fa-star">⭐ Qualificado</option>
+                            <option value="fas fa-chart-line">📈 Proposta</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group-modal">
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <input type="checkbox" id="stageActive" checked>
+                        <label for="stageActive" style="margin: 0; font-weight: normal; cursor: pointer;">
+                            Etapa ativa (aparecerá no pipeline)
+                        </label>
+                    </div>
+                </div>
+
+                <div class="form-group-modal">
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <input type="checkbox" id="stageIsFinal">
+                        <label for="stageIsFinal" style="margin: 0; font-weight: normal; cursor: pointer;">
+                            Etapa final (leads não podem avançar desta etapa)
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="modal-footer">
+            <button class="btn-secondary" onclick="closeStageModal()">Cancelar</button>
+            <button class="btn-primary" onclick="salvarEtapa()">
+                <span id="stageSaveText">Salvar</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal de Ajuda do Pipeline -->
+<div class="modal-overlay" id="pipelineHelpModal">
+    <div class="modal-integration">
+        <div class="modal-header">
+            <h3 class="modal-title">Como Funciona o Pipeline de Vendas</h3>
+            <button class="modal-close" onclick="closePipelineHelpModal()">&times;</button>
+        </div>
+        
+        <div class="modal-content">
+            <div class="form-section-modal">
+                <div class="form-section-title">
+                    <div class="integration-icon-modal" style="background: linear-gradient(135deg, #10b981, #059669);">
+                        <i class="fas fa-chart-line"></i>
+                    </div>
+                    <div>
+                        <h4 style="margin: 0; color: #1f2937; font-size: 1.1rem; font-weight: 600;">Pipeline de Vendas</h4>
+                        <p style="margin: 4px 0 0 0; color: #6b7280; font-size: 0.875rem;">Entenda como funciona o funil de vendas e suas configurações</p>
+                    </div>
+                </div>
+
+                <div style="margin-top: 20px;">
+                    <h5 style="color: #1f2937; margin-bottom: 12px; font-size: 1rem;">Conceitos Principais</h5>
+                    <div style="display: flex; flex-direction: column; gap: 16px;">
+                        <div style="display: flex; gap: 12px; align-items: flex-start;">
+                            <div style="width: 32px; height: 32px; background: #eff6ff; border-radius: 6px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                                <i class="fas fa-layer-group" style="color: #3b82f6; font-size: 0.9rem;"></i>
+                            </div>
+                            <div>
+                                <strong style="color: #1f2937; font-size: 0.9rem;">Etapas do Pipeline</strong>
+                                <p style="margin: 4px 0 0 0; color: #6b7280; font-size: 0.85rem; line-height: 1.4;">
+                                    Cada lead passa por diferentes etapas até o fechamento da venda. As etapas são configuradas no painel administrativo.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div style="display: flex; gap: 12px; align-items: flex-start;">
+                            <div style="width: 32px; height: 32px; background: #fef3c7; border-radius: 6px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                                <i class="fas fa-clock" style="color: #f59e0b; font-size: 0.9rem;"></i>
+                            </div>
+                            <div>
+                                <strong style="color: #1f2937; font-size: 0.9rem;">Tempo Limite</strong>
+                                <p style="margin: 4px 0 0 0; color: #6b7280; font-size: 0.85rem; line-height: 1.4;">
+                                    Define alertas para leads que ficam muito tempo parados em uma etapa, ajudando a identificar gargalos.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div style="display: flex; gap: 12px; align-items: flex-start;">
+                            <div style="width: 32px; height: 32px; background: #ecfdf5; border-radius: 6px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                                <i class="fas fa-arrows-alt-h" style="color: #10b981; font-size: 0.9rem;"></i>
+                            </div>
+                            <div>
+                                <strong style="color: #1f2937; font-size: 0.9rem;">Movimentação</strong>
+                                <p style="margin: 4px 0 0 0; color: #6b7280; font-size: 0.85rem; line-height: 1.4;">
+                                    Leads podem ser movidos manualmente pelos usuários ou automaticamente baseado em critérios configurados.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div style="display: flex; gap: 12px; align-items: flex-start;">
+                            <div style="width: 32px; height: 32px; background: #f3e8ff; border-radius: 6px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                                <i class="fas fa-history" style="color: #8b5cf6; font-size: 0.9rem;"></i>
+                            </div>
+                            <div>
+                                <strong style="color: #1f2937; font-size: 0.9rem;">Histórico</strong>
+                                <p style="margin: 4px 0 0 0; color: #6b7280; font-size: 0.85rem; line-height: 1.4;">
+                                    Todas as mudanças entre etapas são registradas para auditoria e análise de desempenho posterior.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div style="display: flex; gap: 12px; align-items: flex-start;">
+                            <div style="width: 32px; height: 32px; background: #fef2f2; border-radius: 6px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                                <i class="fas fa-cog" style="color: #ef4444; font-size: 0.9rem;"></i>
+                            </div>
+                            <div>
+                                <strong style="color: #1f2937; font-size: 0.9rem;">Gestão</strong>
+                                <p style="margin: 4px 0 0 0; color: #6b7280; font-size: 0.85rem; line-height: 1.4;">
+                                    Use o painel administrativo para criar, editar e configurar novas etapas personalizadas para seu negócio.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="margin-top: 24px; padding-top: 16px; border-top: 1px solid #f3f4f6;">
+                    <h5 style="color: #1f2937; margin-bottom: 12px; font-size: 1rem;">Configurações Disponíveis</h5>
+                    <ul style="margin: 0; padding-left: 16px; color: #6b7280; font-size: 0.85rem; line-height: 1.6;">
+                        <li><strong>Movimentação Automática:</strong> Permite que leads sejam movidos automaticamente entre etapas</li>
+                        <li><strong>Notificações:</strong> Receba alertas sobre mudanças no pipeline</li>
+                        <li><strong>Observações Obrigatórias:</strong> Force o preenchimento de observações ao mover leads</li>
+                        <li><strong>Retrocesso:</strong> Permita mover leads para etapas anteriores quando necessário</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        
+        <div class="modal-footer">
+            <button class="btn-primary" onclick="closePipelineHelpModal()">
+                Entendi
+            </button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Toggle switch functionality
+    function toggleSwitch(element) {
+        element.classList.toggle('active');
+        
+        // Aqui você pode adicionar lógica para salvar a configuração
+        console.log('Toggle alterado:', element.classList.contains('active'));
+    }
+
+    // Salvar todas as configurações
+    function salvarTodasConfiguracoes() {
+        // Coletar todos os dados de configuração
+        const configuracoes = coletarConfiguracoes();
+        
+        console.log('Salvando configurações:', configuracoes);
+        
+        // Aqui você implementaria a chamada para o backend
+        // fetch('/api/configuracoes/salvar/', {
+        //     method: 'POST',
+        //     headers: { 'Content-Type': 'application/json' },
+        //     body: JSON.stringify(configuracoes)
+        // });
+        
+        // Feedback visual
+        const btn = event.target;
+        const originalText = btn.innerHTML;
+        btn.innerHTML = '<i class="fas fa-check"></i> Salvo!';
+        btn.style.background = '#10b981';
+        
+        setTimeout(() => {
+            btn.innerHTML = originalText;
+            btn.style.background = '#3b82f6';
+        }, 2000);
+    }
+
+    // Coletar dados de configuração
+    function coletarConfiguracoes() {
+        const config = {};
+        
+        // Coletar toggles
+        document.querySelectorAll('.toggle-switch').forEach((toggle, index) => {
+            config[`toggle_${index}`] = toggle.classList.contains('active');
+        });
+        
+        // Coletar inputs
+        document.querySelectorAll('.config-input').forEach((input, index) => {
+            config[`input_${index}`] = input.value;
+        });
+        
+        // Coletar selects
+        document.querySelectorAll('.config-select').forEach((select, index) => {
+            config[`select_${index}`] = select.value;
+        });
+        
+        return config;
+    }
+
+    // Testar integração
+    function testarIntegracao(tipo) {
+        const btn = event.target;
+        const originalText = btn.textContent;
+        
+        btn.textContent = 'Testando...';
+        btn.disabled = true;
+        btn.style.opacity = '0.7';
+        
+        // Simular teste de conexão específico para cada integração
+        const tempoTeste = {
+            'hubspot': 2000,
+            'matrix': 1800,
+            'n8n': 1500,
+            'webhook': 1200,
+            'openai': 2200
+        };
+        
+        const mensagensSucesso = {
+            'hubspot': 'HubSpot conectado!',
+            'matrix': 'Matrix conectado!',
+            'n8n': 'N8N conectado!',
+            'webhook': 'Webhook testado!',
+            'openai': 'OpenAI conectado!'
+        };
+        
+        setTimeout(() => {
+            // Simular sucesso na maioria dos casos
+            const sucesso = Math.random() > 0.3;
+            
+            if (sucesso) {
+                btn.textContent = mensagensSucesso[tipo];
+                btn.style.background = '#10b981';
+                btn.style.color = 'white';
+                
+                // Atualizar status visual da integração
+                const card = btn.closest('.integration-card');
+                const statusIndicator = card.querySelector('.status-indicator');
+                statusIndicator.className = 'status-indicator status-connected';
+                statusIndicator.innerHTML = '<i class="fas fa-check-circle"></i>';
+            } else {
+                btn.textContent = 'Falha na conexão';
+                btn.style.background = '#ef4444';
+                btn.style.color = 'white';
+            }
+            
+            setTimeout(() => {
+                btn.textContent = originalText;
+                btn.style.background = '';
+                btn.style.color = '';
+                btn.style.opacity = '1';
+                btn.disabled = false;
+            }, 2500);
+        }, tempoTeste[tipo] || 1500);
+        
+        console.log(`Testando integração: ${tipo}`);
+    }
+
+    // Configurar integração
+    function configurarIntegracao(tipo) {
+        const card = event.target.closest('.integration-card');
+        const inputs = card.querySelectorAll('.integration-input, .integration-select, .integration-textarea');
+        
+        const config = {};
+        inputs.forEach(input => {
+            const label = input.parentElement.querySelector('label').textContent;
+            config[label] = input.value;
+        });
+        
+        console.log(`Configurando ${tipo}:`, config);
+        
+        // Validação básica
+        const camposObrigatorios = card.querySelectorAll('.integration-input[type="password"], .integration-input[type="url"]');
+        let todosPreenchidos = true;
+        
+        camposObrigatorios.forEach(campo => {
+            if (!campo.value.trim()) {
+                campo.style.borderColor = '#ef4444';
+                todosPreenchidos = false;
+            } else {
+                campo.style.borderColor = '#d1d5db';
+            }
+        });
+        
+        if (!todosPreenchidos) {
+            alert('Por favor, preencha todos os campos obrigatórios.');
+            return;
+        }
+        
+        // Simular salvamento
+        const btn = event.target;
+        const originalText = btn.textContent;
+        
+        btn.textContent = 'Salvando...';
+        btn.disabled = true;
+        
+        setTimeout(() => {
+            btn.textContent = 'Salvo!';
+            btn.style.background = '#10b981';
+            
+            setTimeout(() => {
+                btn.textContent = originalText;
+                btn.style.background = '';
+                btn.disabled = false;
+            }, 2000);
+            
+            alert(`Integração ${tipo} configurada com sucesso!`);
+        }, 1000);
+    }
+
+    // Editar mensagem de boas-vindas
+    function editarMensagemBoasVindas() {
+        const mensagemAtual = "Olá! Obrigado pelo seu interesse. Como posso ajudá-lo hoje?";
+        
+        const novaMensagem = prompt("Editar mensagem de boas-vindas:", mensagemAtual);
+        
+        if (novaMensagem && novaMensagem !== mensagemAtual) {
+            console.log('Nova mensagem de boas-vindas:', novaMensagem);
+            alert('Mensagem de boas-vindas atualizada!');
+        }
+    }
+
+    // Navegação entre seções
+    function showSection(sectionId, navElement) {
+        // Remover active de todas as seções
+        document.querySelectorAll('.config-section').forEach(section => {
+            section.classList.remove('active');
+        });
+        
+        // Remover active de todos os itens de navegação
+        document.querySelectorAll('.sidebar-nav .nav-item').forEach(item => {
+            item.classList.remove('active');
+        });
+        
+        // Mostrar seção selecionada
+        const targetSection = document.getElementById(sectionId);
+        if (targetSection) {
+            targetSection.classList.add('active');
+        }
+        
+        // Marcar item de navegação como ativo
+        if (navElement) {
+            navElement.classList.add('active');
+        }
+        
+        // Evitar scroll padrão do link
+        event.preventDefault();
+        return false;
+    }
+
+    // Carregar configurações salvas ao inicializar
+    document.addEventListener('DOMContentLoaded', function() {
+        console.log('Página de configurações carregada');
+        // Garantir que a primeira seção esteja ativa
+        showSection('integracoes', document.querySelector('.sidebar-nav .nav-item[href="#integracoes"]'));
+        // Aqui você carregaria as configurações salvas do backend
+    });
+
+    // Variável global para armazenar a integração atual
+    let currentIntegration = null;
+
+    // Abrir modal de integração
+    function openIntegrationModal(tipo) {
+        // Verificar se é um card "Em Breve"
+        if (event && event.target.closest('.coming-soon')) {
+            alert('Esta integração estará disponível em breve! 🚀');
+            return;
+        }
+        
+        currentIntegration = tipo;
+        const modal = document.getElementById('integrationModal');
+        const title = document.getElementById('integrationModalTitle');
+        const content = document.getElementById('integrationModalContent');
+        const btnTesting = document.getElementById('btnTesting');
+        
+        // Configurar título
+        const titles = {
+            'hubspot': 'Configurar HubSpot',
+            'matrix': 'Configurar Matrix',
+            'n8n': 'Configurar N8N',
+            'webhook': 'Configurar Webhook',
+            'openai': 'Configurar OpenAI'
+        };
+        
+        title.textContent = titles[tipo] || 'Configurar Integração';
+        
+        // Gerar conteúdo específico para cada integração
+        content.innerHTML = getIntegrationContent(tipo);
+        
+        // Configurar botão de teste
+        const testLabels = {
+            'hubspot': 'Testar HubSpot',
+            'matrix': 'Testar Matrix',
+            'n8n': 'Testar N8N',
+            'webhook': 'Testar Webhook',
+            'openai': 'Testar OpenAI'
+        };
+        
+        btnTesting.textContent = testLabels[tipo] || 'Testar Conexão';
+        
+        // Mostrar modal
+        modal.classList.add('active');
+        document.body.style.overflow = 'hidden';
+        
+        // Focar no primeiro input
+        setTimeout(() => {
+            const firstInput = content.querySelector('input, select, textarea');
+            if (firstInput) firstInput.focus();
+        }, 100);
+    }
+
+    // Fechar modal de integração
+    function closeIntegrationModal() {
+        const modal = document.getElementById('integrationModal');
+        modal.classList.remove('active');
+        document.body.style.overflow = 'auto';
+        currentIntegration = null;
+    }
+
+    // Gerar conteúdo do modal baseado no tipo de integração
+    function getIntegrationContent(tipo) {
+        const icons = {
+            'hubspot': '<div class="integration-icon-modal hubspot"><i class="fas fa-hubspot"></i></div>',
+            'matrix': '<div class="integration-icon-modal matrix"><i class="fas fa-project-diagram"></i></div>',
+            'n8n': '<div class="integration-icon-modal n8n"><i class="fas fa-cogs"></i></div>',
+            'webhook': '<div class="integration-icon-modal webhook"><i class="fas fa-exchange-alt"></i></div>',
+            'openai': '<div class="integration-icon-modal openai"><i class="fas fa-robot"></i></div>'
+        };
+
+        const descriptions = {
+            'hubspot': 'Configure sua conexão com o HubSpot para sincronizar leads e contatos automaticamente.',
+            'matrix': 'Configure a conexão com o servidor Matrix para comunicação descentralizada.',
+            'n8n': 'Configure o N8N para automação de fluxos de trabalho e integrações.',
+            'webhook': 'Configure webhooks personalizados para integração com sistemas externos.',
+            'openai': 'Configure a integração com OpenAI para respostas automáticas inteligentes e IA conversacional.'
+        };
+
+        let content = `
+            <div class="form-section-modal">
+                <div class="form-section-title">
+                    ${icons[tipo]}
+                    <div>
+                        <h4 style="margin: 0; color: #1f2937; font-size: 1.1rem; font-weight: 600;">${tipo.toUpperCase()}</h4>
+                        <p style="margin: 4px 0 0 0; color: #6b7280; font-size: 0.875rem;">${descriptions[tipo]}</p>
+                    </div>
+                </div>
+        `;
+
+        // Campos específicos para cada integração
+        switch(tipo) {
+            case 'hubspot':
+                content += `
+                    <div class="form-group-modal">
+                        <label>API Key *</label>
+                        <input type="password" placeholder="Digite sua API Key do HubSpot" required>
+                    </div>
+                    <div class="form-group-modal">
+                        <label>Portal ID *</label>
+                        <input type="text" placeholder="ID do seu portal HubSpot" value="megalink" required>
+                    </div>
+                `;
+                break;
+                
+            case 'matrix':
+                content += `
+                    <div class="form-group-modal">
+                        <label>Server URL *</label>
+                        <input type="url" placeholder="https://matrix.exemplo.com" required>
+                    </div>
+                    <div class="form-group-modal">
+                        <label>Access Token *</label>
+                        <input type="password" placeholder="Token de acesso do Matrix" required>
+                    </div>
+                `;
+                break;
+                
+            case 'n8n':
+                content += `
+                    <div class="form-group-modal">
+                        <label>Webhook URL *</label>
+                        <input type="url" placeholder="https://n8n.local:5678" value="https://n8n.local:5678" required>
+                    </div>
+                    <div class="form-group-modal">
+                        <label>API Key</label>
+                        <input type="password" placeholder="Chave de API do N8N (opcional)">
+                    </div>
+                `;
+                break;
+                
+            case 'webhook':
+                content += `
+                    <div class="form-group-modal">
+                        <label>URL do Webhook *</label>
+                        <input type="url" placeholder="https://api.exemplo.com/webhook" required>
+                    </div>
+                    <div class="form-group-modal">
+                        <label>Método HTTP</label>
+                        <select>
+                            <option value="POST" selected>POST</option>
+                            <option value="PUT">PUT</option>
+                            <option value="PATCH">PATCH</option>
+                        </select>
+                    </div>
+                    <div class="form-group-modal">
+                        <label>Headers Personalizados</label>
+                        <textarea placeholder='{"Authorization": "Bearer token", "Content-Type": "application/json"}'></textarea>
+                    </div>
+                `;
+                break;
+
+            case 'openai':
+                content += `
+                    <div class="form-group-modal">
+                        <label>API Key *</label>
+                        <input type="password" placeholder="sk-..." required>
+                    </div>
+                    <div class="form-group-modal">
+                        <label>Modelo</label>
+                        <select>
+                            <option value="gpt-3.5-turbo" selected>GPT-3.5 Turbo</option>
+                            <option value="gpt-4">GPT-4</option>
+                            <option value="gpt-4-turbo">GPT-4 Turbo</option>
+                            <option value="gpt-4o">GPT-4o</option>
+                        </select>
+                    </div>
+                    <div class="form-group-modal">
+                        <label>Temperature</label>
+                        <select>
+                            <option value="0.1">0.1 (Mais Preciso)</option>
+                            <option value="0.3">0.3</option>
+                            <option value="0.5" selected>0.5</option>
+                            <option value="0.7">0.7</option>
+                            <option value="1.0">1.0 (Mais Criativo)</option>
+                        </select>
+                    </div>
+                    <div class="form-group-modal">
+                        <label>Max Tokens</label>
+                        <input type="number" value="1000" min="1" max="4000" placeholder="1000">
+                    </div>
+                    <div class="form-group-modal">
+                        <label>Prompt do Sistema</label>
+                        <textarea placeholder="Você é um assistente de vendas especializado em provedores de internet. Seja útil, educado e sempre tente ajudar o cliente a encontrar o melhor plano para suas necessidades.">Você é um assistente de vendas especializado em provedores de internet. Seja útil, educado e sempre tente ajudar o cliente a encontrar o melhor plano para suas necessidades.</textarea>
+                    </div>
+                `;
+                break;
+        }
+
+        content += `</div>`;
+        return content;
+    }
+
+    // Testar integração via modal
+    function testarIntegracaoModal() {
+        if (!currentIntegration) return;
+        
+        const btn = document.getElementById('btnTesting');
+        const originalText = btn.textContent;
+        
+        btn.textContent = 'Testando...';
+        btn.disabled = true;
+        btn.style.opacity = '0.7';
+        
+        // Coletar dados do formulário
+        const inputs = document.querySelectorAll('#integrationModalContent input[required]');
+        let dadosCompletos = true;
+        
+        inputs.forEach(input => {
+            if (!input.value.trim()) {
+                input.style.borderColor = '#ef4444';
+                dadosCompletos = false;
+            } else {
+                input.style.borderColor = '#d1d5db';
+            }
+        });
+        
+        if (!dadosCompletos) {
+            btn.textContent = originalText;
+            btn.disabled = false;
+            btn.style.opacity = '1';
+            alert('Por favor, preencha todos os campos obrigatórios.');
+            return;
+        }
+        
+        // Simular teste
+        setTimeout(() => {
+            const sucesso = Math.random() > 0.2;
+            
+            if (sucesso) {
+                btn.textContent = 'Conectado!';
+                btn.style.background = '#10b981';
+                btn.style.color = 'white';
+                
+                // Atualizar status no card
+                updateCardStatus(currentIntegration, 'connected');
+            } else {
+                btn.textContent = 'Falha na conexão';
+                btn.style.background = '#ef4444';
+                btn.style.color = 'white';
+            }
+            
+            setTimeout(() => {
+                btn.textContent = originalText;
+                btn.style.background = '';
+                btn.style.color = '';
+                btn.style.opacity = '1';
+                btn.disabled = false;
+            }, 2500);
+        }, 2000);
+    }
+
+    // Salvar configuração via modal
+    function salvarIntegracaoModal() {
+        if (!currentIntegration) return;
+        
+        // Validar campos obrigatórios
+        const inputs = document.querySelectorAll('#integrationModalContent input[required]');
+        let dadosCompletos = true;
+        
+        inputs.forEach(input => {
+            if (!input.value.trim()) {
+                input.style.borderColor = '#ef4444';
+                dadosCompletos = false;
+            } else {
+                input.style.borderColor = '#d1d5db';
+            }
+        });
+        
+        if (!dadosCompletos) {
+            alert('Por favor, preencha todos os campos obrigatórios.');
+            return;
+        }
+        
+        // Coletar dados
+        const formData = {};
+        document.querySelectorAll('#integrationModalContent input, #integrationModalContent select, #integrationModalContent textarea').forEach(field => {
+            const label = field.parentElement.querySelector('label').textContent.replace(' *', '');
+            formData[label] = field.value;
+        });
+        
+        console.log(`Salvando ${currentIntegration}:`, formData);
+        
+        // Simular salvamento
+        const btnSalvar = event.target;
+        const originalText = btnSalvar.textContent;
+        
+        btnSalvar.textContent = 'Salvando...';
+        btnSalvar.disabled = true;
+        
+        setTimeout(() => {
+            btnSalvar.textContent = 'Salvo!';
+            btnSalvar.style.background = '#10b981';
+            
+            setTimeout(() => {
+                closeIntegrationModal();
+                alert(`Integração ${currentIntegration} configurada com sucesso!`);
+            }, 1000);
+        }, 1500);
+    }
+
+    // Atualizar status do card
+    function updateCardStatus(tipo, status) {
+        const cards = document.querySelectorAll('.integration-card');
+        cards.forEach(card => {
+            const name = card.querySelector('.integration-name').textContent.toLowerCase();
+            if (name === tipo || (tipo === 'n8n' && name === 'n8n')) {
+                const statusIndicator = card.querySelector('.status-indicator');
+                
+                if (status === 'connected') {
+                    statusIndicator.className = 'status-indicator status-connected';
+                    statusIndicator.innerHTML = '<i class="fas fa-check-circle"></i>';
+                } else if (status === 'disconnected') {
+                    statusIndicator.className = 'status-indicator status-disconnected';
+                    statusIndicator.innerHTML = '<i class="fas fa-times-circle"></i>';
+                } else if (status === 'warning') {
+                    statusIndicator.className = 'status-indicator status-warning';
+                    statusIndicator.innerHTML = '<i class="fas fa-exclamation-triangle"></i>';
+                }
+            }
+        });
+    }
+
+    // Fechar modal clicando fora
+    document.addEventListener('click', function(e) {
+        const modal = document.getElementById('integrationModal');
+        if (e.target === modal) {
+            closeIntegrationModal();
+        }
+    });
+
+    // Fechar modal com ESC
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            closeIntegrationModal();
+            closeKeywordModal();
+            closePermissionsModal();
+            closePipelineHelpModal();
+            closeStageModal();
+        }
+    });
+
+    // ===== FUNÇÕES PARA PALAVRAS-CHAVE =====
+
+    let currentKeywordId = null;
+    let keywordData = [];
+
+    // ===== FUNÇÕES DA API =====
+
+    // Carregar palavras-chave da API
+    async function carregarPalavrasChave() {
+        try {
+            const response = await fetch('/api/palavras-chave/');
+            const data = await response.json();
+            
+            if (data.success) {
+                keywordData = data.data;
+                updateKeywordsTable();
+            } else {
+                console.error('Erro ao carregar palavras-chave:', data.error);
+            }
+        } catch (error) {
+            console.error('Erro na requisição:', error);
+        }
+    }
+
+    // Salvar palavra-chave via API
+    async function salvarPalavraChaveAPI(palavraChaveData) {
+        try {
+            const url = currentKeywordId ? 
+                `/api/palavras-chave/${currentKeywordId}/` : 
+                '/api/palavras-chave/';
+            
+            const method = currentKeywordId ? 'PUT' : 'POST';
+            
+            const response = await fetch(url, {
+                method: method,
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': getCookie('csrftoken')
+                },
+                body: JSON.stringify(palavraChaveData)
+            });
+            
+            const data = await response.json();
+            
+            if (data.success) {
+                // Recarregar dados
+                await carregarPalavrasChave();
+                return { success: true, message: data.message };
+            } else {
+                return { success: false, error: data.error };
+            }
+        } catch (error) {
+            return { success: false, error: 'Erro na requisição: ' + error.message };
+        }
+    }
+
+    // Remover palavra-chave via API
+    async function removerPalavraChaveAPI(id) {
+        try {
+            const response = await fetch(`/api/palavras-chave/${id}/`, {
+                method: 'DELETE',
+                headers: {
+                    'X-CSRFToken': getCookie('csrftoken')
+                }
+            });
+            
+            const data = await response.json();
+            
+            if (data.success) {
+                await carregarPalavrasChave();
+                return { success: true, message: data.message };
+            } else {
+                return { success: false, error: data.error };
+            }
+        } catch (error) {
+            return { success: false, error: 'Erro na requisição: ' + error.message };
+        }
+    }
+
+    // Função auxiliar para obter CSRF token
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+
+    // Abrir modal para adicionar nova palavra-chave
+    function adicionarPalavraChave() {
+        currentKeywordId = null;
+        document.getElementById('keywordModalTitle').textContent = 'Adicionar Palavra-chave';
+        document.getElementById('btnSaveText').textContent = 'Salvar';
+        
+        // Limpar campos
+        document.getElementById('keywordText').value = '';
+        document.getElementById('keywordCampaign').value = '';
+        document.getElementById('keywordDescription').value = '';
+        document.getElementById('keywordActive').checked = true;
+        
+        // Mostrar modal
+        document.getElementById('keywordModal').classList.add('active');
+        document.body.style.overflow = 'hidden';
+        
+        // Focar no primeiro campo
+        setTimeout(() => {
+            document.getElementById('keywordText').focus();
+        }, 100);
+    }
+
+    // Abrir modal para editar palavra-chave
+    function editarPalavraChave(id) {
+        currentKeywordId = id;
+        const keyword = keywordData.find(k => k.id === id);
+        
+        if (!keyword) return;
+        
+        document.getElementById('keywordModalTitle').textContent = 'Editar Palavra-chave';
+        document.getElementById('btnSaveText').textContent = 'Atualizar';
+        
+        // Preencher campos
+        document.getElementById('keywordText').value = keyword.palavra_chave;
+        document.getElementById('keywordCampaign').value = keyword.campanha_origem || '';
+        document.getElementById('keywordDescription').value = keyword.descricao || '';
+        document.getElementById('keywordActive').checked = keyword.ativo;
+        
+        // Mostrar modal
+        document.getElementById('keywordModal').classList.add('active');
+        document.body.style.overflow = 'hidden';
+        
+        // Focar no primeiro campo
+        setTimeout(() => {
+            document.getElementById('keywordText').focus();
+        }, 100);
+    }
+
+    // Fechar modal de palavra-chave
+    function closeKeywordModal() {
+        document.getElementById('keywordModal').classList.remove('active');
+        document.body.style.overflow = 'auto';
+        currentKeywordId = null;
+    }
+
+    // Salvar palavra-chave
+    async function salvarPalavraChave() {
+        const keyword = document.getElementById('keywordText').value.trim();
+        const campaign = document.getElementById('keywordCampaign').value.trim();
+        const description = document.getElementById('keywordDescription').value.trim();
+        const active = document.getElementById('keywordActive').checked;
+        
+        // Validar campos obrigatórios
+        if (!keyword || !campaign) {
+            alert('Por favor, preencha a palavra-chave e o nome da campanha.');
+            return;
+        }
+        
+        const btnSave = event.target;
+        const originalText = btnSave.innerHTML;
+        
+        btnSave.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Salvando...';
+        btnSave.disabled = true;
+        
+        try {
+            const palavraChaveData = {
+                palavra_chave: keyword,
+                campanha_origem: campaign,
+                descricao: description,
+                ativo: active,
+                canal_marketing: 'outros' // Valor padrão, pode ser expandido futuramente
+            };
+            
+            const result = await salvarPalavraChaveAPI(palavraChaveData);
+            
+            if (result.success) {
+                btnSave.innerHTML = '<i class="fas fa-check"></i> Salvo!';
+                btnSave.style.background = '#10b981';
+                
+                setTimeout(() => {
+                    closeKeywordModal();
+                    btnSave.innerHTML = originalText;
+                    btnSave.style.background = '';
+                    btnSave.disabled = false;
+                }, 1000);
+            } else {
+                alert('Erro ao salvar: ' + result.error);
+                btnSave.innerHTML = originalText;
+                btnSave.disabled = false;
+            }
+        } catch (error) {
+            console.error('Erro:', error);
+            alert('Erro inesperado ao salvar palavra-chave.');
+            btnSave.innerHTML = originalText;
+            btnSave.disabled = false;
+        }
+    }
+
+    // Remover palavra-chave
+    async function removerPalavraChave(id) {
+        const keyword = keywordData.find(k => k.id === id);
+        if (!keyword) return;
+        
+        if (confirm(`Tem certeza que deseja remover a palavra-chave "${keyword.palavra_chave}"?`)) {
+            try {
+                const result = await removerPalavraChaveAPI(id);
+                
+                if (result.success) {
+                    alert(result.message);
+                } else {
+                    alert('Erro ao remover: ' + result.error);
+                }
+            } catch (error) {
+                console.error('Erro:', error);
+                alert('Erro inesperado ao remover palavra-chave.');
+            }
+        }
+    }
+
+    // Atualizar tabela de palavras-chave
+    function updateKeywordsTable() {
+        const tbody = document.getElementById('keywordsTableBody');
+        
+        tbody.innerHTML = keywordData.map(keyword => `
+            <tr>
+                <td>
+                    <span class="keyword-text">${keyword.palavra_chave}</span>
+                </td>
+                <td>${keyword.campanha_origem || 'N/A'}</td>
+                <td>
+                    <span class="keyword-leads">${keyword.total_leads} leads</span>
+                </td>
+                <td>
+                    <span class="keyword-status ${keyword.ativo ? 'active' : 'inactive'}">${keyword.ativo ? 'Ativo' : 'Inativo'}</span>
+                </td>
+                <td>${keyword.ultima_atualizacao_stats ? new Date(keyword.ultima_atualizacao_stats).toLocaleDateString('pt-BR') : 'Nunca'}</td>
+                <td>
+                    <div class="table-actions">
+                        <button class="btn-action btn-edit" onclick="editarPalavraChave(${keyword.id})" title="Editar">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <button class="btn-action btn-delete" onclick="removerPalavraChave(${keyword.id})" title="Remover">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                </td>
+            </tr>
+        `).join('');
+    }
+
+    // ===== FUNÇÕES PARA FILTROS DE PALAVRAS-CHAVE =====
+
+    // Filtrar palavras-chave
+    function filterKeywords() {
+        const searchTerm = document.getElementById('keywordSearchFilter').value.toLowerCase();
+        const statusFilter = document.getElementById('keywordStatusFilter').value;
+        
+        const table = document.getElementById('keywordsTable');
+        const rows = table.querySelectorAll('tbody tr');
+        
+        let visibleCount = 0;
+        
+        rows.forEach(row => {
+            const keywordText = row.querySelector('.keyword-text').textContent.toLowerCase();
+            const campaignText = row.cells[1].textContent.toLowerCase();
+            const keywordStatus = row.querySelector('.keyword-status').classList.contains('active') ? 'active' : 'inactive';
+            
+            // Verificar filtro de busca
+            const matchesSearch = !searchTerm || 
+                keywordText.includes(searchTerm) || 
+                campaignText.includes(searchTerm);
+            
+            // Verificar filtro de status
+            const matchesStatus = !statusFilter || keywordStatus === statusFilter;
+            
+            // Mostrar/ocultar linha
+            if (matchesSearch && matchesStatus) {
+                row.style.display = '';
+                visibleCount++;
+            } else {
+                row.style.display = 'none';
+            }
+        });
+        
+        // Mostrar mensagem se nenhum resultado for encontrado
+        updateKeywordNoResultsMessage(visibleCount);
+    }
+
+    // Limpar filtros de palavras-chave
+    function clearKeywordFilters() {
+        document.getElementById('keywordSearchFilter').value = '';
+        document.getElementById('keywordStatusFilter').value = '';
+        
+        // Mostrar todas as linhas
+        const table = document.getElementById('keywordsTable');
+        const rows = table.querySelectorAll('tbody tr');
+        rows.forEach(row => {
+            row.style.display = '';
+        });
+        
+        // Remover mensagem de nenhum resultado
+        updateKeywordNoResultsMessage(rows.length);
+    }
+
+    // Atualizar mensagem de nenhum resultado para keywords
+    function updateKeywordNoResultsMessage(visibleCount) {
+        let noResultsRow = document.getElementById('keywordNoResultsRow');
+        
+        if (visibleCount === 0) {
+            if (!noResultsRow) {
+                const table = document.getElementById('keywordsTable');
+                const tbody = table.querySelector('tbody');
+                noResultsRow = document.createElement('tr');
+                noResultsRow.id = 'keywordNoResultsRow';
+                noResultsRow.innerHTML = `
+                    <td colspan="6" style="text-align: center; padding: 40px; color: #6b7280; font-style: italic;">
+                        <i class="fas fa-search" style="font-size: 2rem; margin-bottom: 8px; display: block; opacity: 0.5;"></i>
+                        Nenhuma palavra-chave encontrada com os filtros aplicados.
+                    </td>
+                `;
+                tbody.appendChild(noResultsRow);
+            }
+        } else {
+            if (noResultsRow) {
+                noResultsRow.remove();
+            }
+        }
+    }
+
+    // Fechar modal clicando fora (para palavras-chave)
+    document.addEventListener('click', function(e) {
+        const keywordModal = document.getElementById('keywordModal');
+        if (e.target === keywordModal) {
+            closeKeywordModal();
+        }
+    });
+
+    // ===== FUNÇÕES PARA GESTÃO DE USUÁRIOS =====
+    
+    // Dados dos usuários (carregados via API)
+    let userData = [];
+    let gruposDisponiveis = [];
+
+    // Função para obter cookie CSRF
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+
+    // Função para mostrar notificações
+    function showNotification(message, type = 'info') {
+        console.log(`Notificação [${type}]:`, message);
+        
+        // Criar elemento de notificação
+        const notification = document.createElement('div');
+        notification.className = `notification notification-${type}`;
+        notification.innerHTML = `
+            <div class="notification-content">
+                <i class="fas ${type === 'success' ? 'fa-check-circle' : type === 'error' ? 'fa-exclamation-circle' : 'fa-info-circle'}"></i>
+                <span>${message}</span>
+            </div>
+        `;
+        
+        // Adicionar estilos inline para garantir que funcione
+        notification.style.cssText = `
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 15px 20px;
+            border-radius: 8px;
+            color: white;
+            font-weight: 500;
+            z-index: 10000;
+            min-width: 300px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            background: ${type === 'success' ? '#10b981' : type === 'error' ? '#ef4444' : '#3b82f6'};
+            animation: slideInRight 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        `;
+        
+        // Adicionar ao DOM
+        document.body.appendChild(notification);
+        
+        // Remover após 3 segundos
+        setTimeout(() => {
+            notification.style.animation = 'slideOutRight 0.3s ease';
+            setTimeout(() => {
+                if (notification.parentNode) {
+                    notification.parentNode.removeChild(notification);
+                }
+            }, 300);
+        }, 3000);
+        
+        // Permitir fechar clicando
+        notification.addEventListener('click', () => {
+            notification.style.animation = 'slideOutRight 0.3s ease';
+            setTimeout(() => {
+                if (notification.parentNode) {
+                    notification.parentNode.removeChild(notification);
+                }
+            }, 300);
+        });
+    }
+
+    // Carregar usuários da API
+    async function carregarUsuarios() {
+        console.log('Carregando usuários...');
+        try {
+            const response = await fetch('/api/usuarios/');
+            const result = await response.json();
+            
+            console.log('Resposta da API de usuários:', result);
+            
+            if (result.success) {
+                userData = result.data;
+                gruposDisponiveis = result.grupos_disponiveis || [];
+                console.log('Usuários carregados:', userData.length);
+                console.log('Grupos disponíveis:', gruposDisponiveis);
+                
+                updateUsersTable();
+                updateGroupFilters();
+                
+                console.log('Tabela e filtros atualizados');
+            } else {
+                console.error('Erro ao carregar usuários:', result.error);
+                showNotification('Erro ao carregar usuários', 'error');
+            }
+        } catch (error) {
+            console.error('Erro na requisição de usuários:', error);
+            showNotification('Erro ao conectar com o servidor', 'error');
+        }
+    }
+
+    // Atualizar tabela de usuários
+    function updateUsersTable() {
+        console.log('Atualizando tabela de usuários...', userData.length, 'usuários');
+        const tbody = document.querySelector('#usersTable tbody');
+        
+        if (!tbody) {
+            console.error('Tbody da tabela de usuários não encontrado');
+            return;
+        }
+        
+        if (userData.length === 0) {
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="6" style="text-align: center; padding: 20px; color: #666;">
+                        Nenhum usuário encontrado
+                    </td>
+                </tr>
+            `;
+            console.log('Tabela atualizada - nenhum usuário');
+            return;
+        }
+        
+        try {
+            tbody.innerHTML = userData.map(user => {
+                const statusClass = user.is_active ? 'online' : 'offline';
+                const statusText = user.is_active ? 'Ativo' : 'Inativo';
+                
+                let roleText = 'Usuário';
+                let roleClass = 'user';
+                
+                if (user.is_superuser) {
+                    roleText = 'Super Admin';
+                    roleClass = 'admin';
+                } else if (user.is_staff) {
+                    roleText = 'Staff';
+                    roleClass = 'manager';
+                }
+                
+                const lastLogin = user.last_login ? 
+                    new Date(user.last_login).toLocaleString('pt-BR') : 
+                    'Nunca';
+                    
+                return `
+                    <tr>
+                        <td>
+                            <div class="user-info-cell">
+                                <div class="user-avatar-small">
+                                    <i class="fas ${user.is_superuser ? 'fa-user-crown' : user.is_staff ? 'fa-user-tie' : 'fa-user'}"></i>
+                                </div>
+                                <span class="user-name-cell">${user.full_name}</span>
+                            </div>
+                        </td>
+                        <td>${user.email || '-'}</td>
+                        <td><span class="user-role ${roleClass}">${roleText}</span></td>
+                        <td><span class="user-status ${statusClass}">${statusText}</span></td>
+                        <td>${lastLogin}</td>
+                        <td>
+                            <div class="table-actions">
+                                <button class="btn-action btn-edit" onclick="editarUsuario(${user.id})" title="Editar">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                                <button class="btn-action btn-delete" onclick="removerUsuario(${user.id})" title="Remover">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+            
+            console.log('Tabela atualizada com sucesso -', userData.length, 'usuários');
+        } catch (error) {
+            console.error('Erro ao atualizar tabela:', error);
+        }
+    }
+
+    // Atualizar filtros de grupos
+    function updateGroupFilters() {
+        const roleFilter = document.getElementById('roleFilter');
+        roleFilter.innerHTML = `
+            <option value="">Todos</option>
+            <option value="superuser">Super Admin</option>
+            <option value="staff">Staff</option>
+            <option value="user">Usuário</option>
+        `;
+        
+        // Adicionar grupos personalizados se existirem
+        gruposDisponiveis.forEach(grupo => {
+            roleFilter.innerHTML += `<option value="${grupo}">${grupo}</option>`;
+        });
+    }
+
+    // Adicionar novo usuário
+    function adicionarUsuario() {
+        openUserModal();
+    }
+
+    // Editar usuário
+    function editarUsuario(id) {
+        const user = userData.find(u => u.id === id);
+        if (user) {
+            openUserModal(user);
+        }
+    }
+
+    // Remover usuário
+    async function removerUsuario(id) {
+        const user = userData.find(u => u.id === id);
+        if (!user) return;
+        
+        if (confirm(`Tem certeza que deseja remover o usuário "${user.full_name}"?`)) {
+            try {
+                const response = await fetch(`/api/usuarios/${id}/`, {
+                    method: 'DELETE',
+                    headers: {
+                        'X-CSRFToken': getCookie('csrftoken'),
+                        'Content-Type': 'application/json',
+                    }
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    showNotification('Usuário removido com sucesso!', 'success');
+                    carregarUsuarios(); // Recarregar lista
+                } else {
+                    showNotification(result.error || 'Erro ao remover usuário', 'error');
+                }
+            } catch (error) {
+                console.error('Erro ao remover usuário:', error);
+                showNotification('Erro ao conectar com o servidor', 'error');
+            }
+        }
+    }
+
+    // Abrir modal de permissões
+    function openPermissionsModal() {
+        const modal = document.getElementById('permissionsModal');
+        modal.classList.add('active');
+        document.body.style.overflow = 'hidden';
+    }
+
+    // Fechar modal de permissões
+    function closePermissionsModal() {
+        const modal = document.getElementById('permissionsModal');
+        modal.classList.remove('active');
+        document.body.style.overflow = 'auto';
+    }
+
+    // Fechar modal clicando fora (para permissões)
+    document.addEventListener('click', function(e) {
+        const permissionsModal = document.getElementById('permissionsModal');
+        if (e.target === permissionsModal) {
+            closePermissionsModal();
+        }
+    });
+
+    // ===== FUNÇÕES PARA FILTROS =====
+
+    // Filtrar usuários
+    function filterUsers() {
+        const searchTerm = document.getElementById('searchFilter').value.toLowerCase();
+        const roleFilter = document.getElementById('roleFilter').value;
+        const statusFilter = document.getElementById('statusFilter').value;
+        
+        let filteredData = userData;
+        
+        // Aplicar filtro de busca
+        if (searchTerm) {
+            filteredData = filteredData.filter(user => 
+                user.full_name.toLowerCase().includes(searchTerm) ||
+                user.username.toLowerCase().includes(searchTerm) ||
+                (user.email && user.email.toLowerCase().includes(searchTerm))
+            );
+        }
+        
+        // Aplicar filtro de perfil
+        if (roleFilter) {
+            filteredData = filteredData.filter(user => {
+                if (roleFilter === 'superuser') return user.is_superuser;
+                if (roleFilter === 'staff') return user.is_staff && !user.is_superuser;
+                if (roleFilter === 'user') return !user.is_staff && !user.is_superuser;
+                return user.groups && user.groups.includes(roleFilter);
+            });
+        }
+        
+        // Aplicar filtro de status
+        if (statusFilter) {
+            if (statusFilter === 'online') {
+                filteredData = filteredData.filter(user => user.is_active);
+            } else if (statusFilter === 'offline') {
+                filteredData = filteredData.filter(user => !user.is_active);
+            }
+        }
+        
+        // Atualizar tabela com dados filtrados
+        const originalData = userData;
+        userData = filteredData;
+        updateUsersTable();
+        userData = originalData;
+    }
+
+    // Limpar todos os filtros
+    function clearFilters() {
+        document.getElementById('searchFilter').value = '';
+        document.getElementById('roleFilter').value = '';
+        document.getElementById('statusFilter').value = '';
+        updateUsersTable();
+    }
+
+    // Variável para controlar se estamos editando
+    let editingUser = null;
+
+    // Modal de usuários
+    function openUserModal(user = null) {
+        editingUser = user;
+        const modal = document.getElementById('userModal');
+        const modalTitle = document.getElementById('userModalTitle');
+        const saveButtonText = document.getElementById('saveButtonText');
+        const passwordRequired = document.getElementById('passwordRequired');
+        const passwordHelp = document.getElementById('passwordHelp');
+        
+        // Resetar formulário
+        document.getElementById('userForm').reset();
+        
+        if (user) {
+            // Modo de edição
+            modalTitle.innerHTML = '<i class="fas fa-user-edit"></i> Editar Usuário';
+            saveButtonText.textContent = 'Atualizar';
+            passwordRequired.style.display = 'none';
+            passwordHelp.textContent = 'Deixe em branco para manter a senha atual';
+            
+            // Preencher campos
+            document.getElementById('username').value = user.username;
+            document.getElementById('email').value = user.email || '';
+            document.getElementById('firstName').value = user.first_name || '';
+            document.getElementById('lastName').value = user.last_name || '';
+            document.getElementById('isActive').checked = user.is_active;
+            document.getElementById('isStaff').checked = user.is_staff;
+            document.getElementById('isSuperuser').checked = user.is_superuser;
+            
+            // Desabilitar username em modo de edição
+            document.getElementById('username').disabled = true;
+        } else {
+            // Modo de criação
+            modalTitle.innerHTML = '<i class="fas fa-user-plus"></i> Adicionar Usuário';
+            saveButtonText.textContent = 'Salvar';
+            passwordRequired.style.display = 'inline';
+            passwordHelp.textContent = 'Mínimo 8 caracteres';
+            
+            // Habilitar username
+            document.getElementById('username').disabled = false;
+            
+            // Valores padrão
+            document.getElementById('isActive').checked = true;
+        }
+        
+        // Mostrar grupos se houver
+        updateGroupsSection();
+        
+        modal.classList.add('active');
+        document.body.style.overflow = 'hidden';
+        
+        // Garantir que os checkboxes estejam funcionando
+        setTimeout(() => {
+            const checkboxes = modal.querySelectorAll('input[type="checkbox"]');
+            checkboxes.forEach(checkbox => {
+                // Aplicar estado inicial
+                checkbox.parentElement.classList.toggle('checked', checkbox.checked);
+                
+                // Adicionar event listener
+                checkbox.addEventListener('change', function() {
+                    this.parentElement.classList.toggle('checked', this.checked);
+                });
+            });
+        }, 100);
+    }
+
+    // Fechar modal de usuário
+    function closeUserModal() {
+        console.log('Fechando modal de usuário...');
+        try {
+            const modal = document.getElementById('userModal');
+            if (modal) {
+                modal.classList.remove('active');
+                document.body.style.overflow = 'auto';
+                console.log('Modal fechado');
+            } else {
+                console.error('Modal não encontrado');
+            }
+            
+            editingUser = null;
+            
+            // Resetar formulário
+            const form = document.getElementById('userForm');
+            if (form) {
+                form.reset();
+                console.log('Formulário resetado');
+            }
+            
+            const usernameField = document.getElementById('username');
+            if (usernameField) {
+                usernameField.disabled = false;
+            }
+            
+            console.log('Modal fechado completamente');
+        } catch (error) {
+            console.error('Erro ao fechar modal:', error);
+        }
+    }
+
+    // Atualizar seção de grupos
+    function updateGroupsSection() {
+        const groupsSection = document.getElementById('groupsSection');
+        const groupsContainer = document.getElementById('groupsContainer');
+        
+        if (gruposDisponiveis && gruposDisponiveis.length > 0) {
+            groupsSection.style.display = 'block';
+            groupsContainer.innerHTML = gruposDisponiveis.map(grupo => `
+                <div class="permission-checkbox">
+                    <input type="checkbox" id="group_${grupo}" name="groups" value="${grupo}">
+                    <label for="group_${grupo}">
+                        <i class="fas fa-users"></i>
+                        ${grupo}
+                    </label>
+                </div>
+            `).join('');
+            
+            // Marcar grupos do usuário se estiver editando
+            if (editingUser && editingUser.groups) {
+                editingUser.groups.forEach(grupo => {
+                    const checkbox = document.getElementById(`group_${grupo}`);
+                    if (checkbox) {
+                        checkbox.checked = true;
+                    }
+                });
+            }
+        } else {
+            groupsSection.style.display = 'none';
+        }
+    }
+
+    // Validar formulário
+    function validateUserForm() {
+        const username = document.getElementById('username').value.trim();
+        const password = document.getElementById('password').value;
+        const confirmPassword = document.getElementById('confirmPassword').value;
+        
+        if (!username) {
+            showNotification('Nome de usuário é obrigatório', 'error');
+            return false;
+        }
+        
+        // Validar senha apenas ao criar ou se foi preenchida
+        if (!editingUser || password) {
+            if (!password) {
+                showNotification('Senha é obrigatória', 'error');
+                return false;
+            }
+            
+            if (password.length < 8) {
+                showNotification('Senha deve ter pelo menos 8 caracteres', 'error');
+                return false;
+            }
+            
+            if (password !== confirmPassword) {
+                showNotification('Senhas não coincidem', 'error');
+                return false;
+            }
+        }
+        
+        return true;
+    }
+
+    // Salvar usuário
+    async function salvarUsuario() {
+        console.log('Iniciando salvamento de usuário...');
+        
+        if (!validateUserForm()) {
+            console.log('Validação do formulário falhou');
+            return;
+        }
+        
+        const formData = {
+            username: document.getElementById('username').value.trim(),
+            email: document.getElementById('email').value.trim(),
+            first_name: document.getElementById('firstName').value.trim(),
+            last_name: document.getElementById('lastName').value.trim(),
+            is_active: document.getElementById('isActive').checked,
+            is_staff: document.getElementById('isStaff').checked,
+            is_superuser: document.getElementById('isSuperuser').checked
+        };
+        
+        // Adicionar senha se preenchida
+        const password = document.getElementById('password').value;
+        if (password) {
+            formData.password = password;
+        }
+        
+        // Adicionar grupos selecionados
+        const selectedGroups = [];
+        document.querySelectorAll('input[name="groups"]:checked').forEach(checkbox => {
+            selectedGroups.push(checkbox.value);
+        });
+        if (selectedGroups.length > 0) {
+            formData.groups = selectedGroups;
+        }
+        
+        console.log('Dados do formulário:', formData);
+        console.log('Editando usuário:', editingUser);
+        
+        try {
+            const url = editingUser ? `/api/usuarios/${editingUser.id}/` : '/api/usuarios/';
+            const method = editingUser ? 'PUT' : 'POST';
+            
+            console.log('Fazendo requisição:', method, url);
+            
+            const response = await fetch(url, {
+                method: method,
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': getCookie('csrftoken')
+                },
+                body: JSON.stringify(formData)
+            });
+            
+            console.log('Response status:', response.status);
+            
+            const result = await response.json();
+            console.log('Response data:', result);
+            
+            if (result.success) {
+                const action = editingUser ? 'atualizado' : 'criado';
+                console.log('Usuário salvo com sucesso, fechando modal...');
+                
+                // Mostrar notificação
+                showNotification(`Usuário ${action} com sucesso!`, 'success');
+                
+                // Fechar modal imediatamente
+                closeUserModal();
+                
+                // Recarregar lista
+                console.log('Recarregando lista de usuários...');
+                await carregarUsuarios();
+                
+                console.log('Processo completo!');
+            } else {
+                console.error('Erro na resposta:', result.error);
+                showNotification(result.error || 'Erro ao salvar usuário', 'error');
+            }
+        } catch (error) {
+            console.error('Erro ao salvar usuário:', error);
+            showNotification('Erro ao conectar com o servidor', 'error');
+        }
+    }
+
+    // Fechar modal clicando fora
+    document.addEventListener('click', function(e) {
+        const userModal = document.getElementById('userModal');
+        const pipelineHelpModal = document.getElementById('pipelineHelpModal');
+        const stageModal = document.getElementById('stageModal');
+        
+        if (e.target === userModal) {
+            closeUserModal();
+        }
+        
+        if (e.target === pipelineHelpModal) {
+            closePipelineHelpModal();
+        }
+        
+        if (e.target === stageModal) {
+            closeStageModal();
+        }
+    });
+
+    // Inicializar filtros
+    document.addEventListener('DOMContentLoaded', function() {
+        // Carregar dados das palavras-chave
+        carregarPalavrasChave();
+        
+        // Carregar dados dos usuários
+        carregarUsuarios();
+        
+        // Garantir que os filtros estejam limpos ao carregar
+        setTimeout(() => {
+            clearFilters();
+        }, 100);
+    });
+
+    // ===== FUNÇÕES PARA SALVAR CONFIGURAÇÕES =====
+
+    // Salvar configurações de notificações
+    function salvarNotificacoes() {
+        // Aqui você implementaria a lógica de salvamento das notificações
+        console.log('Salvando configurações de notificações...');
+        
+        // Simulação de salvamento
+        const btn = event.target.closest('button');
+        const originalText = btn.innerHTML;
+        
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Salvando...';
+        btn.disabled = true;
+        
+        setTimeout(() => {
+            btn.innerHTML = '<i class="fas fa-check"></i> Salvo!';
+            btn.style.background = '#10b981';
+            
+            setTimeout(() => {
+                btn.innerHTML = originalText;
+                btn.style.background = '';
+                btn.disabled = false;
+            }, 2000);
+        }, 1000);
+    }
+
+    // Salvar configurações do sistema
+    function salvarSistema() {
+        // Aqui você implementaria a lógica de salvamento do sistema
+        console.log('Salvando configurações do sistema...');
+        
+        // Simulação de salvamento
+        const btn = event.target.closest('button');
+        const originalText = btn.innerHTML;
+        
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Salvando...';
+        btn.disabled = true;
+        
+        setTimeout(() => {
+            btn.innerHTML = '<i class="fas fa-check"></i> Salvo!';
+            btn.style.background = '#10b981';
+            
+            setTimeout(() => {
+                btn.innerHTML = originalText;
+                btn.style.background = '';
+                btn.disabled = false;
+            }, 2000);
+        }, 1000);
+    }
+
+
+
+
+
+    // ===== FUNÇÕES PARA GESTÃO DE ETAPAS =====
+
+    // Adicionar nova etapa
+    function adicionarEtapa() {
+        currentStageId = null;
+        document.getElementById('stageModalTitle').textContent = 'Adicionar Etapa';
+        document.getElementById('stageSaveText').textContent = 'Salvar';
+        
+        // Limpar campos
+        document.getElementById('stageName').value = '';
+        document.getElementById('stageCode').value = '';
+        document.getElementById('stageDescription').value = '';
+        document.getElementById('stageOrder').value = getNextStageOrder();
+        document.getElementById('stagePrimaryColor').value = '#3b82f6';
+        document.getElementById('stageIcon').value = 'fas fa-user';
+        document.getElementById('stageActive').checked = true;
+        document.getElementById('stageIsFinal').checked = false;
+        
+        // Mostrar modal
+        document.getElementById('stageModal').classList.add('active');
+        document.body.style.overflow = 'hidden';
+        
+        // Focar no primeiro campo
+            setTimeout(() => {
+            document.getElementById('stageName').focus();
+        }, 100);
+    }
+
+    // Editar etapa existente
+    function editarEtapa(id) {
+        const etapa = stagesData.find(e => e.id === id);
+        if (!etapa) return;
+        
+        currentStageId = id;
+        document.getElementById('stageModalTitle').textContent = 'Editar Etapa';
+        document.getElementById('stageSaveText').textContent = 'Atualizar';
+        
+        // Preencher campos
+        document.getElementById('stageName').value = etapa.nome;
+        document.getElementById('stageCode').value = etapa.codigo;
+        document.getElementById('stageDescription').value = etapa.descricao || '';
+        document.getElementById('stageOrder').value = etapa.ordem;
+        document.getElementById('stagePrimaryColor').value = etapa.cor_primaria;
+        document.getElementById('stageIcon').value = etapa.icone;
+        document.getElementById('stageActive').checked = etapa.ativo;
+        document.getElementById('stageIsFinal').checked = etapa.eh_final || etapa.etapa_final || false;
+        
+        // Mostrar modal
+        document.getElementById('stageModal').classList.add('active');
+        document.body.style.overflow = 'hidden';
+        
+        // Focar no primeiro campo
+        setTimeout(() => {
+            document.getElementById('stageName').focus();
+        }, 100);
+    }
+
+    // Fechar modal de etapa
+    function closeStageModal() {
+        document.getElementById('stageModal').classList.remove('active');
+        document.body.style.overflow = 'auto';
+        currentStageId = null;
+    }
+
+    // Obter próxima ordem disponível
+    function getNextStageOrder() {
+        if (stagesData.length === 0) return 1;
+        const maxOrder = Math.max(...stagesData.map(e => e.ordem));
+        return maxOrder + 1;
+    }
+
+    // Salvar etapa (criar ou atualizar)
+    async function salvarEtapa() {
+        const nome = document.getElementById('stageName').value.trim();
+        const codigo = document.getElementById('stageCode').value.trim();
+        const descricao = document.getElementById('stageDescription').value.trim();
+        const ordem = parseInt(document.getElementById('stageOrder').value);
+        const corPrimaria = document.getElementById('stagePrimaryColor').value;
+        const icone = document.getElementById('stageIcon').value;
+        const ativo = document.getElementById('stageActive').checked;
+        const ehFinal = document.getElementById('stageIsFinal').checked;
+        
+        // Validar campos obrigatórios
+        if (!nome || !codigo || !ordem) {
+            showNotification('Por favor, preencha todos os campos obrigatórios.', 'error');
+            return;
+        }
+
+        // Validar código único (apenas para nova etapa ou se código foi alterado)
+        const etapaExistente = stagesData.find(e => e.codigo === codigo && e.id !== currentStageId);
+        if (etapaExistente) {
+            showNotification('Já existe uma etapa com este código. Use um código único.', 'error');
+            return;
+        }
+        
+        const btnSave = event.target;
+        const originalText = btnSave.innerHTML;
+        
+        btnSave.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Salvando...';
+        btnSave.disabled = true;
+        
+        try {
+            const etapaData = {
+                nome: nome,
+                codigo: codigo,
+                descricao: descricao,
+                ordem: ordem,
+                cor_primaria: corPrimaria,
+                icone: icone,
+                ativo: ativo,
+                eh_final: ehFinal
+            };
+            
+            const url = currentStageId ? `/api/etapas-kanban/${currentStageId}/` : '/api/etapas-kanban/';
+            const method = currentStageId ? 'PUT' : 'POST';
+            
+            const response = await fetch(url, {
+                method: method,
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': getCookie('csrftoken')
+                },
+                body: JSON.stringify(etapaData)
+            });
+            
+            const result = await response.json();
+            
+            if (result.success) {
+                const action = currentStageId ? 'atualizada' : 'criada';
+                showNotification(`Etapa ${action} com sucesso!`, 'success');
+                
+                // Fechar modal
+                closeStageModal();
+                
+                // Recarregar etapas
+                await carregarEtapasPreview();
+            } else {
+                showNotification(result.error || 'Erro ao salvar etapa', 'error');
+            }
+        } catch (error) {
+            console.error('Erro:', error);
+            showNotification('Erro ao conectar com o servidor', 'error');
+        } finally {
+            btnSave.innerHTML = originalText;
+            btnSave.disabled = false;
+        }
+    }
+
+    // Remover etapa
+    async function removerEtapa(id) {
+        const etapa = stagesData.find(e => e.id === id);
+        if (!etapa) return;
+        
+        const totalLeads = etapa.total_leads || 0;
+        let confirmMessage = `Tem certeza que deseja remover a etapa "${etapa.nome}"?`;
+        
+        if (totalLeads > 0) {
+            confirmMessage += `\n\nATENÇÃO: Esta etapa possui ${totalLeads} leads. Eles serão movidos para a primeira etapa do pipeline.`;
+        }
+        
+        if (confirm(confirmMessage)) {
+            try {
+                const response = await fetch(`/api/etapas-kanban/${id}/`, {
+                    method: 'DELETE',
+                    headers: {
+                        'X-CSRFToken': getCookie('csrftoken')
+                    }
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    showNotification('Etapa removida com sucesso!', 'success');
+                    await carregarEtapasPreview();
+                } else {
+                    showNotification(result.error || 'Erro ao remover etapa', 'error');
+                }
+            } catch (error) {
+                console.error('Erro:', error);
+                showNotification('Erro ao conectar com o servidor', 'error');
+            }
+        }
+    }
+
+    // Filtrar etapas
+    function filterStages() {
+        renderStagesList();
+    }
+
+    // Limpar filtros de etapas
+    function clearStageFilters() {
+        document.getElementById('stageSearchFilter').value = '';
+        document.getElementById('stageStatusFilter').value = '';
+        renderStagesList();
+    }
+
+    // Abrir modal de ajuda do pipeline
+    function openPipelineHelpModal() {
+        const modal = document.getElementById('pipelineHelpModal');
+        modal.classList.add('active');
+        document.body.style.overflow = 'hidden';
+    }
+
+    // Fechar modal de ajuda do pipeline
+    function closePipelineHelpModal() {
+        const modal = document.getElementById('pipelineHelpModal');
+        modal.classList.remove('active');
+        document.body.style.overflow = 'auto';
+    }
+
+    // Variável global para armazenar dados das etapas
+    let stagesData = [];
+    let currentStageId = null;
+
+    async function carregarEtapasPreview() {
+        const preview = document.getElementById('stagesPreview');
+        console.log('Iniciando carregamento das etapas...');
+        
+        // Mostrar loading
+        preview.innerHTML = `
+            <div class="loading-stages">
+                <i class="fas fa-spinner fa-spin"></i>
+                <span>Carregando etapas...</span>
+            </div>
+        `;
+
+        try {
+            console.log('Fazendo requisição para /api/etapas-kanban/');
+            const response = await fetch('/api/etapas-kanban/');
+            console.log('Response status:', response.status);
+            
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+            
+            const data = await response.json();
+            console.log('Dados recebidos:', data);
+
+            if (data.success && data.etapas && data.etapas.length > 0) {
+                console.log(`Encontradas ${data.etapas.length} etapas`);
+                stagesData = data.etapas; // Armazenar dados globalmente
+                
+                renderStagesList();
+                console.log('Etapas renderizadas com sucesso');
+            } else {
+                console.log('Nenhuma etapa encontrada ou resposta inválida');
+                stagesData = [];
+                preview.innerHTML = `
+                    <div class="loading-stages">
+                        <i class="fas fa-info-circle" style="color: #3b82f6;"></i>
+                        <span>Nenhuma etapa encontrada. Clique em "Adicionar Etapa" para começar.</span>
+                    </div>
+                `;
+            }
+        } catch (error) {
+            console.error('Erro ao carregar etapas:', error);
+            stagesData = [];
+            preview.innerHTML = `
+                <div class="loading-stages">
+                    <i class="fas fa-exclamation-circle" style="color: #ef4444;"></i>
+                    <span>Erro ao carregar etapas: ${error.message}</span>
+                </div>
+            `;
+        }
+    }
+
+    // Renderizar lista de etapas
+    function renderStagesList() {
+        const preview = document.getElementById('stagesPreview');
+        
+        if (stagesData.length === 0) {
+            preview.innerHTML = `
+                <div class="loading-stages">
+                    <i class="fas fa-info-circle" style="color: #3b82f6;"></i>
+                    <span>Nenhuma etapa encontrada. Clique em "Adicionar Etapa" para começar.</span>
+                </div>
+            `;
+            return;
+        }
+
+        // Filtrar etapas se necessário
+        let filteredStages = [...stagesData];
+        const searchTerm = document.getElementById('stageSearchFilter')?.value?.toLowerCase() || '';
+        const statusFilter = document.getElementById('stageStatusFilter')?.value || '';
+
+        if (searchTerm) {
+            filteredStages = filteredStages.filter(etapa => 
+                etapa.nome.toLowerCase().includes(searchTerm) ||
+                etapa.codigo.toLowerCase().includes(searchTerm)
+            );
+        }
+
+        if (statusFilter !== '') {
+            const isActive = statusFilter === 'true';
+            filteredStages = filteredStages.filter(etapa => etapa.ativo === isActive);
+        }
+
+        // Ordenar por ordem
+        filteredStages.sort((a, b) => a.ordem - b.ordem);
+        
+        // Mostrar etapas em cards com botões de ação
+        const stagesHtml = filteredStages.map(etapa => `
+            <div class="stage-card" data-stage-id="${etapa.id}">
+                <div class="stage-card-header">
+                    <div class="stage-icon" style="background: ${etapa.cor_primaria}">
+                        <i class="${etapa.icone}"></i>
+                    </div>
+                    <div class="stage-info">
+                        <h5>${etapa.nome}</h5>
+                        <p>${etapa.codigo}</p>
+                    </div>
+                    <div class="stage-actions">
+                        <button class="btn-action btn-edit" onclick="editarEtapa(${etapa.id})" title="Editar etapa">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <button class="btn-action btn-delete" onclick="removerEtapa(${etapa.id})" title="Remover etapa">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="stage-stats">
+                    <span class="stage-leads-count">${etapa.total_leads || 0} leads</span>
+                    <span class="stage-order">Ordem: ${etapa.ordem}</span>
+                    <span class="stage-status ${etapa.ativo ? 'active' : 'inactive'}">${etapa.ativo ? 'Ativa' : 'Inativa'}</span>
+                </div>
+                ${etapa.descricao ? `<p class="stage-description">${etapa.descricao}</p>` : ''}
+            </div>
+        `).join('');
+
+        preview.innerHTML = `
+            <div class="stages-list">
+                ${stagesHtml}
+            </div>
+        `;
+    }
+
+
+
+    // Adicionar event listener para carregar etapas do pipeline quando a seção for ativada
+    document.addEventListener('DOMContentLoaded', function() {
+        // Observer para detectar quando a seção CRM é ativada
+        const observer = new MutationObserver(function(mutations) {
+            mutations.forEach(function(mutation) {
+                if (mutation.type === 'attributes' && mutation.attributeName === 'class') {
+                    const target = mutation.target;
+                    if (target.id === 'crm' && target.classList.contains('active')) {
+                        carregarEtapasPreview(); // Carregar etapas automaticamente
+                    }
+                }
+            });
+        });
+        
+        const crmSection = document.getElementById('crm');
+        if (crmSection) {
+            observer.observe(crmSection, { attributes: true });
+        }
+    });
+</script>
+{% endblock %}

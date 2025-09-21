@@ -1,0 +1,4344 @@
+    {% extends 'vendas_web/base.html' %}
+    {% load static %}
+
+    {% block title %}Kanban de Leads{% endblock %}
+
+    {% block extra_css %}
+    <style>
+        .kanban-container {
+            padding: 24px;
+            background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+            min-height: calc(100vh - 100px);
+            position: relative;
+        }
+
+        .kanban-container::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 200px;
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0.05) 0%, rgba(16, 185, 129, 0.05) 100%);
+            border-radius: 0 0 50px 50px;
+            z-index: 0;
+        }
+
+        .kanban-container > * {
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Barra superior com filtros e ações */
+        .kanban-top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            padding: 20px 28px;
+            border-radius: 16px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08), 0 1px 3px rgba(0, 0, 0, 0.1);
+            margin-bottom: 32px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            transition: all 0.3s ease;
+        }
+
+        .kanban-top-bar:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.12), 0 2px 6px rgba(0, 0, 0, 0.15);
+        }
+
+        .top-bar-left {
+            display: flex;
+            align-items: center;
+        }
+
+        .filter-section {
+            display: flex;
+            gap: 8px;
+        }
+
+        .filter-item {
+            padding: 10px 18px;
+            border-radius: 25px;
+            background: rgba(248, 250, 252, 0.8);
+            backdrop-filter: blur(10px);
+            color: #6b7280;
+            font-size: 0.875rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            border: 1px solid rgba(241, 245, 249, 0.6);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .filter-item::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+            transition: left 0.5s ease;
+        }
+
+        .filter-item:hover::before {
+            left: 100%;
+        }
+
+        .filter-item:hover {
+            background: rgba(241, 245, 249, 0.9);
+            color: #374151;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        .filter-item.active {
+            background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+            color: white;
+            border-color: #2563eb;
+            box-shadow: 0 4px 16px rgba(59, 130, 246, 0.3);
+            transform: translateY(-1px);
+        }
+
+        .filter-item.active::before {
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+        }
+
+        .top-bar-right {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .search-box {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .search-box i {
+            position: absolute;
+            left: 12px;
+            color: #9ca3af;
+            font-size: 0.875rem;
+        }
+
+        .search-box input {
+            padding: 12px 16px 12px 40px;
+            border: 1px solid rgba(229, 231, 235, 0.6);
+            border-radius: 12px;
+            font-size: 0.875rem;
+            width: 250px;
+            max-width: 100%;
+            background: rgba(249, 250, 251, 0.8);
+            backdrop-filter: blur(10px);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            font-weight: 400;
+        }
+
+        .search-box input:focus {
+            outline: none;
+            border-color: #3b82f6;
+            background: rgba(255, 255, 255, 0.95);
+            box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1), 0 4px 16px rgba(0, 0, 0, 0.08);
+            transform: translateY(-1px);
+        }
+
+        .search-box input::placeholder {
+            color: #9ca3af;
+            font-weight: 400;
+        }
+
+        .action-buttons {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .btn-icon {
+            background: rgba(248, 250, 252, 0.8);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(229, 231, 235, 0.6);
+            border-radius: 12px;
+            padding: 10px 14px;
+            color: #6b7280;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.875rem;
+            font-weight: 500;
+            overflow: hidden;
+        }
+
+        .btn-icon::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+            transition: left 0.5s ease;
+        }
+
+        .btn-icon:hover::before {
+            left: 100%;
+        }
+
+        .btn-icon:hover {
+            background: rgba(241, 245, 249, 0.9);
+            border-color: rgba(209, 213, 219, 0.8);
+            color: #374151;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
+        }
+
+        .btn-icon:active {
+            transform: translateY(0);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .filter-count {
+            background: #ef4444;
+            color: white;
+            border-radius: 10px;
+            padding: 2px 6px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            min-width: 18px;
+            text-align: center;
+        }
+
+
+
+        .btn-primary {
+            background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+            border: none;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            font-size: 0.875rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 4px 16px rgba(59, 130, 246, 0.2);
+        }
+
+        .btn-primary::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            transition: left 0.6s ease;
+        }
+
+        .btn-primary:hover::before {
+            left: 100%;
+        }
+
+        .btn-primary:hover {
+            background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(59, 130, 246, 0.4);
+        }
+
+        .btn-primary:active {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 16px rgba(59, 130, 246, 0.3);
+        }
+
+        .btn-primary i {
+            font-size: 1rem;
+            transition: transform 0.3s ease;
+        }
+
+        .btn-primary:hover i {
+            transform: rotate(90deg);
+        }
+
+        .kanban-board {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 16px;
+            margin-bottom: 32px;
+            max-width: 100%;
+            overflow-x: auto;
+        }
+
+        .kanban-column {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06), 0 1px 3px rgba(0, 0, 0, 0.08);
+            overflow: hidden;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            min-width: 240px;
+            max-width: 100%;
+            position: relative;
+        }
+
+        .kanban-column::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #3b82f6, #10b981, #f59e0b, #ef4444, #8b5cf6);
+            background-size: 500% 100%;
+            animation: shimmer 3s ease-in-out infinite;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        @keyframes shimmer {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+
+        .kanban-column:hover::before {
+            opacity: 1;
+        }
+
+        .kanban-column:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.12), 0 4px 8px rgba(0, 0, 0, 0.08);
+            border-color: rgba(255, 255, 255, 0.5);
+        }
+
+            .column-header {
+            padding: 16px 20px;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            color: #374151;
+            text-align: center;
+            position: relative;
+            border-bottom: 1px solid rgba(226, 232, 240, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        .column-header:hover {
+            background: rgba(255, 255, 255, 1);
+        }
+
+        .column-header h3 {
+            margin: 0;
+            font-size: 1rem;
+            font-weight: 600;
+            color: #1f2937;
+        }
+
+        .lead-count {
+            position: absolute;
+            top: 18px;
+            right: 20px;
+            background: linear-gradient(135deg, #f3f4f6 0%, #e5e7eb 100%);
+            color: #374151;
+            border-radius: 20px;
+            padding: 4px 10px;
+            font-size: 0.8125rem;
+            font-weight: 600;
+            min-width: 28px;
+            text-align: center;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+            border: 1px solid rgba(255, 255, 255, 0.5);
+        }
+
+        .lead-count:hover {
+            transform: scale(1.05);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        .column-content {
+            padding: 16px;
+            min-height: 200px;
+            background: #ffffff;
+        }
+
+            .lead-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(226, 232, 240, 0.5);
+            border-radius: 12px;
+            padding: 12px;
+            margin-bottom: 12px;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04), 0 1px 3px rgba(0, 0, 0, 0.06);
+            overflow: hidden;
+        }
+
+        .lead-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, #3b82f6, #10b981);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .lead-card:hover::before {
+            opacity: 1;
+        }
+
+        .lead-card:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.12), 0 4px 8px rgba(0, 0, 0, 0.08);
+            border-color: rgba(209, 213, 219, 0.8);
+            background: rgba(255, 255, 255, 1);
+        }
+
+        .lead-card.dragging {
+            opacity: 0.6;
+            transform: rotate(2deg);
+        }
+
+        .lead-name {
+            font-weight: 600;
+            color: #111827;
+            margin-bottom: 4px;
+            font-size: 0.9rem;
+            line-height: 1.3;
+        }
+
+
+
+        .lead-phone {
+            color: #6b7280;
+            font-size: 0.75rem;
+            margin-bottom: 6px;
+            font-weight: 400;
+        }
+
+            .lead-status {
+            display: inline-block;
+            padding: 2px 6px;
+            border-radius: 12px;
+            font-size: 0.7rem;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.025em;
+            margin-bottom: 4px;
+            margin-right: 6px;
+        }
+
+        .status-novo {
+            background: #f8fafc;
+            color: #64748b;
+            border: 1px solid #e2e8f0;
+        }
+
+        .status-contato {
+            background: #f8fafc;
+            color: #64748b;
+            border: 1px solid #e2e8f0;
+        }
+
+        .status-proposta {
+            background: #f8fafc;
+            color: #64748b;
+            border: 1px solid #e2e8f0;
+        }
+
+            .status-fechado {
+            background: #f0fdf4;
+            color: #22c55e;
+            border: 1px solid #bbf7d0;
+        }
+    
+        .status-rejeitado {
+            background: #fef2f2;
+            color: #ef4444;
+            border: 1px solid #fecaca;
+        }
+
+        .lead-priority {
+            display: none; /* Removendo a bolinha da prioridade */
+        }
+
+        .priority-alta {
+            background: #ef4444;
+        }
+
+        .priority-media {
+            background: #f59e0b;
+        }
+
+        .priority-baixa {
+            background: #10b981;
+        }
+
+        .add-lead-btn {
+            width: 100%;
+            padding: 14px;
+            background: #f9fafb;
+            border: 2px dashed #d1d5db;
+            border-radius: 12px;
+            color: #6b7280;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 0.875rem;
+            font-weight: 500;
+        }
+
+        .add-lead-btn:hover {
+            background: #f3f4f6;
+            border-color: #9ca3af;
+            color: #374151;
+        }
+
+        .add-lead-btn i {
+            margin-right: 8px;
+            color: #9ca3af;
+        }
+
+
+
+
+
+        .drag-over {
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0.1) 0%, rgba(16, 185, 129, 0.1) 100%);
+            border: 2px dashed #3b82f6;
+            transform: scale(1.02);
+            box-shadow: 0 8px 25px rgba(59, 130, 246, 0.2);
+        }
+
+        .drag-placeholder {
+            height: 100px;
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0.1), rgba(16, 185, 129, 0.1));
+            border: 2px dashed #3b82f6;
+            border-radius: 12px;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #3b82f6;
+            font-weight: 500;
+            font-size: 0.875rem;
+            opacity: 0;
+            transform: scale(0.9);
+            transition: all 0.3s ease;
+        }
+
+        .drag-placeholder.active {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        .drag-placeholder::before {
+            content: '↓ Solte o card aqui';
+        }
+
+        /* Melhorias visuais adicionais */
+        .lead-card .lead-info {
+            margin-bottom: 12px;
+        }
+
+            .lead-card .lead-actions {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 8px;
+            padding-top: 8px;
+            border-top: 1px solid #f1f5f9;
+        }
+
+            .lead-source {
+            font-size: 0.7rem;
+            color: #9ca3af;
+            background: #f9fafb;
+            padding: 1px 4px;
+            border-radius: 4px;
+            display: inline-block;
+            margin-bottom: 4px;
+            margin-left: 6px;
+        }
+
+        .lead-value {
+            font-weight: 600;
+            color: #059669;
+            font-size: 0.8rem;
+        }
+
+        /* Tag de status do robô/atendimento */
+            .lead-robot-status {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 6px;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.7rem;
+            font-weight: 500;
+            position: relative;
+            border-bottom: 1px solid #f1f5f9;
+            padding-bottom: 6px;
+            white-space: nowrap;
+            min-width: 0;
+        }
+
+        .robot-status-icon {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.55rem;
+            color: white;
+            font-weight: 600;
+        }
+        
+        .robot-status-left {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            flex-shrink: 0;
+        }
+
+        .status-robot {
+            background: #3b82f6;
+            border: 2px solid #dbeafe;
+        }
+
+        .status-human {
+            background: #10b981;
+            border: 2px solid #d1fae5;
+        }
+
+
+
+        .robot-step-name {
+            color: #374151;
+            font-weight: 500;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 100px;
+            flex-shrink: 1;
+        }
+
+        .robot-time-remaining {
+            color: #6b7280;
+            font-size: 0.6875rem;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .robot-time-urgent {
+            color: #ef4444;
+            font-weight: 600;
+        }
+
+        .robot-time-warning {
+            color: #f59e0b;
+            font-weight: 600;
+        }
+
+        /* Modal de personalização */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 10000;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal {
+            background: white;
+            border-radius: 16px;
+            padding: 32px;
+            max-width: 500px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        .modal-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: #111827;
+            margin: 0;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            color: #6b7280;
+            cursor: pointer;
+            padding: 4px;
+            border-radius: 4px;
+            transition: all 0.2s ease;
+        }
+
+        .modal-close:hover {
+            background: #f3f4f6;
+            color: #374151;
+        }
+
+        .modal-description {
+            color: #6b7280;
+            margin-bottom: 24px;
+            line-height: 1.5;
+        }
+
+        .field-section {
+            margin-bottom: 24px;
+        }
+
+        .section-title {
+            font-weight: 600;
+            color: #374151;
+            margin-bottom: 16px;
+            font-size: 0.875rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .field-item {
+            display: flex;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid #f3f4f6;
+        }
+
+        .field-item:last-child {
+            border-bottom: none;
+        }
+
+        .field-checkbox {
+            margin-right: 12px;
+            width: 18px;
+            height: 18px;
+            accent-color: #3b82f6;
+        }
+
+        .field-label {
+            flex: 1;
+            color: #374151;
+            font-size: 0.875rem;
+        }
+
+        .field-count {
+            background: #f3f4f6;
+            color: #6b7280;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 12px;
+            justify-content: flex-end;
+            margin-top: 32px;
+            padding-top: 24px;
+            border-top: 1px solid #e5e7eb;
+        }
+
+        .btn-restore {
+            background: white;
+            border: 1px solid #d1d5db;
+            color: #6b7280;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 0.875rem;
+        }
+
+        .btn-restore:hover {
+            background: #f9fafb;
+            border-color: #9ca3af;
+            color: #374151;
+        }
+
+        .btn-save {
+            background: #3b82f6;
+            border: none;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 0.875rem;
+        }
+
+        .btn-save:hover {
+            background: #2563eb;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+        }
+
+        /* CSS para o modal de configuração do funil */
+        .funnel-stages {
+            margin-bottom: 24px;
+        }
+
+        .funnel-stage {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 16px;
+            background: #f9fafb;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            margin-bottom: 12px;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .funnel-stage:hover {
+            background: #f3f4f6;
+            border-color: #d1d5db;
+            transform: translateX(4px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        .funnel-stage.inactive-stage {
+            opacity: 0.6;
+            background: #f8f9fa;
+            border-style: dashed;
+        }
+
+        .funnel-stage.final-stage::after {
+            content: '🏁';
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            font-size: 0.8rem;
+        }
+
+        .stage-info {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .stage-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .stage-icon-color {
+            display: flex;
+            align-items: center;
+            flex-shrink: 0;
+        }
+
+        .stage-badges {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .stage-badge {
+            padding: 2px 6px;
+            border-radius: 12px;
+            font-size: 0.7rem;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.025em;
+        }
+
+        .stage-badge.active {
+            background: #d1fae5;
+            color: #065f46;
+            border: 1px solid #a7f3d0;
+        }
+
+        .stage-badge.inactive {
+            background: #fef2f2;
+            color: #991b1b;
+            border: 1px solid #fecaca;
+        }
+
+        .stage-badge.final {
+            background: #fef3c7;
+            color: #92400e;
+            border: 1px solid #fde68a;
+        }
+
+        .stage-badge.add-leads {
+            background: #dbeafe;
+            color: #1e40af;
+            border: 1px solid #93c5fd;
+        }
+
+        .stage-details {
+            margin-top: 4px;
+        }
+
+        .stage-details code {
+            background: #f1f5f9;
+            padding: 2px 4px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            color: #475569;
+            border: 1px solid #e2e8f0;
+        }
+
+        .stage-drag-handle {
+            color: #9ca3af;
+            cursor: move;
+            font-size: 1.2rem;
+        }
+
+        .stage-input {
+            flex: 1;
+            padding: 8px 12px;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            font-size: 0.875rem;
+            background: white;
+        }
+
+        .stage-input:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+
+        .stage-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn-stage-action {
+            background: none;
+            border: none;
+            color: #6b7280;
+            cursor: pointer;
+            padding: 8px;
+            border-radius: 6px;
+            transition: all 0.2s ease;
+            font-size: 0.875rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 32px;
+            height: 32px;
+        }
+
+        .btn-stage-action:hover {
+            background: #f3f4f6;
+            color: #374151;
+            transform: scale(1.05);
+        }
+
+        .btn-stage-action.edit:hover {
+            background: #dbeafe;
+            color: #1d4ed8;
+        }
+
+        .btn-stage-action.view:hover {
+            background: #f0fdf4;
+            color: #059669;
+        }
+
+        .btn-stage-action.delete:hover {
+            background: #fef2f2;
+            color: #dc2626;
+        }
+
+        .add-stage-section {
+            margin-bottom: 24px;
+            text-align: center;
+        }
+
+        .btn-add-stage {
+            background: #f9fafb;
+            border: 2px dashed #d1d5db;
+            color: #6b7280;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 0.875rem;
+            font-weight: 500;
+            width: 100%;
+        }
+
+        .btn-add-stage:hover {
+            background: #f3f4f6;
+            border-color: #9ca3af;
+            color: #374151;
+        }
+
+        .modal-footer {
+            display: flex;
+            gap: 12px;
+            justify-content: flex-end;
+            margin-top: 32px;
+            padding-top: 24px;
+            border-top: 1px solid #e5e7eb;
+        }
+
+        .btn-modal-secondary {
+            background: white;
+            border: 1px solid #d1d5db;
+            color: #6b7280;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 0.875rem;
+        }
+
+        .btn-modal-secondary:hover {
+            background: #f9fafb;
+            border-color: #9ca3af;
+            color: #374151;
+        }
+
+        .btn-modal-primary {
+            background: #3b82f6;
+            border: none;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 0.875rem;
+        }
+
+        .btn-modal-primary:hover {
+            background: #2563eb;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+        }
+
+        /* Melhorias responsivas */
+        @media (max-width: 1200px) {
+            .kanban-board {
+                grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+                gap: 12px;
+            }
+            
+            .kanban-column {
+                min-width: 220px;
+            }
+        }
+
+        @media (max-width: 1000px) {
+            .kanban-board {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .kanban-board {
+                grid-template-columns: 1fr;
+                gap: 16px;
+            }
+            
+            .kanban-top-bar {
+                flex-direction: column;
+                gap: 20px;
+                align-items: stretch;
+                padding: 16px 20px;
+            }
+            
+            .top-bar-left {
+                justify-content: center;
+            }
+            
+            .filter-section {
+                justify-content: center;
+                flex-wrap: wrap;
+            }
+            
+            .top-bar-right {
+                justify-content: center;
+                flex-direction: column;
+                gap: 12px;
+            }
+            
+            .search-box {
+                width: 100%;
+            }
+            
+            .search-box input {
+                width: 100%;
+                max-width: none;
+            }
+            
+            .action-buttons {
+                flex-wrap: wrap;
+                justify-content: center;
+                gap: 8px;
+            }
+            
+            .kanban-container {
+                padding: 16px;
+            }
+            
+            .kanban-column {
+                min-width: 280px;
+            }
+
+            .modal {
+                padding: 20px;
+                width: 95%;
+                margin: 12px;
+                border-radius: 12px;
+            }
+        }
+
+        /* Estilos do modal de lead - Design Moderno */
+        .lead-modal {
+            max-width: 900px;
+            max-height: 90vh;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+        }
+
+        .lead-modal-content {
+            margin-bottom: 0;
+            background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+            min-height: 60vh;
+        }
+
+        .lead-modal-section {
+            margin-bottom: 32px;
+            padding: 24px;
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(10px);
+            border-radius: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .lead-modal-section::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #3b82f6, #10b981, #f59e0b, #ef4444, #8b5cf6);
+            background-size: 200% 100%;
+            animation: gradientShift 3s ease-in-out infinite;
+        }
+
+        @keyframes gradientShift {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+
+        .lead-modal-section:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.15);
+        }
+
+        .lead-modal-section:last-child {
+            margin-bottom: 0;
+        }
+
+        .lead-modal-section h4 {
+            color: #1f2937;
+            font-size: 1.25rem;
+            font-weight: 700;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            position: relative;
+        }
+
+        .lead-modal-section h4 i {
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #3b82f6, #10b981);
+            color: white;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+        }
+
+        .info-item {
+            background: rgba(255, 255, 255, 0.6);
+            padding: 16px;
+            border-radius: 12px;
+            border: 1px solid rgba(229, 231, 235, 0.5);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .info-item::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 3px;
+            height: 100%;
+            background: linear-gradient(135deg, #3b82f6, #10b981);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .info-item:hover {
+            background: rgba(255, 255, 255, 0.9);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+        }
+
+        .info-item:hover::before {
+            opacity: 1;
+        }
+
+        .info-item label {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: #6b7280;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 8px;
+            display: block;
+        }
+
+        .info-item span {
+            font-size: 1rem;
+            color: #111827;
+            font-weight: 600;
+            line-height: 1.4;
+            word-break: break-word;
+        }
+
+        .status-badge {
+            padding: 6px 16px !important;
+            border-radius: 25px !important;
+            font-size: 0.8rem !important;
+            font-weight: 700 !important;
+            text-transform: uppercase !important;
+            letter-spacing: 0.05em !important;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1) !important;
+            border: 2px solid rgba(255, 255, 255, 0.3) !important;
+        }
+
+        .status-processado {
+            background: linear-gradient(135deg, #10b981, #059669) !important;
+            color: white !important;
+        }
+
+        .status-pendente {
+            background: linear-gradient(135deg, #f59e0b, #d97706) !important;
+            color: white !important;
+        }
+
+        .status-erro {
+            background: linear-gradient(135deg, #ef4444, #dc2626) !important;
+            color: white !important;
+        }
+
+        .value-badge {
+            color: #059669 !important;
+            font-size: 1.25rem !important;
+            font-weight: 800 !important;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.1) !important;
+        }
+
+        .activities-list {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .activity-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 16px;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.7);
+            border-radius: 16px;
+            border: 1px solid rgba(229, 231, 235, 0.5);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .activity-item::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+            background: linear-gradient(135deg, #3b82f6, #10b981);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .activity-item:hover {
+            background: rgba(255, 255, 255, 0.9);
+            transform: translateX(8px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+        }
+
+        .activity-item:hover::before {
+            opacity: 1;
+        }
+
+        .activity-icon {
+            font-size: 1.5rem;
+            width: 48px;
+            height: 48px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #f8fafc, #e2e8f0);
+            border-radius: 16px;
+            border: 2px solid rgba(59, 130, 246, 0.1);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            flex-shrink: 0;
+        }
+
+        .activity-content {
+            flex: 1;
+        }
+
+        .activity-title {
+            font-weight: 600;
+            color: #1f2937;
+            margin-bottom: 6px;
+            font-size: 1rem;
+        }
+
+        .activity-time {
+            font-size: 0.875rem;
+            color: #6b7280;
+            font-weight: 500;
+        }
+
+        /* Melhorias para cores das etapas */
+        .etapa-color-display {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            background: rgba(255, 255, 255, 0.8);
+            border-radius: 12px;
+            border: 1px solid rgba(229, 231, 235, 0.5);
+        }
+
+        .etapa-color-swatch {
+            width: 24px;
+            height: 24px;
+            border-radius: 8px;
+            border: 2px solid rgba(255, 255, 255, 0.8);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Efeitos hover para botões */
+        .btn-modal-secondary:hover {
+            background: linear-gradient(135deg, #e5e7eb, #d1d5db) !important;
+            transform: translateY(-2px) !important;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15) !important;
+        }
+
+        .btn-modal-primary:hover {
+            background: linear-gradient(135deg, #2563eb, #1d4ed8) !important;
+            transform: translateY(-2px) !important;
+            box-shadow: 0 6px 20px rgba(59, 130, 246, 0.4) !important;
+        }
+
+        /* Responsividade melhorada */
+        @media (max-width: 768px) {
+            .lead-modal {
+                max-width: 95vw;
+                margin: 20px;
+            }
+            
+            .info-grid {
+                grid-template-columns: 1fr;
+                gap: 16px;
+            }
+            
+            .lead-modal-section {
+                padding: 20px;
+                margin-bottom: 24px;
+            }
+            
+            .activity-item {
+                padding: 16px;
+                gap: 12px;
+            }
+            
+            .activity-icon {
+                width: 40px;
+                height: 40px;
+                font-size: 1.25rem;
+            }
+        }
+
+            /* Estilos do modal de filtros */
+            .filters-modal {
+                max-width: 700px;
+                max-height: 85vh;
+            }
+
+            .filters-content {
+                margin-bottom: 24px;
+                max-height: 60vh;
+                overflow-y: auto;
+                padding-right: 8px;
+            }
+
+            .filter-group {
+                margin-bottom: 24px;
+                padding-bottom: 20px;
+                border-bottom: 1px solid #f3f4f6;
+            }
+
+            .filter-group:last-child {
+                border-bottom: none;
+                margin-bottom: 0;
+                padding-bottom: 0;
+            }
+
+            .filter-group h4 {
+                color: #374151;
+                font-size: 1rem;
+                font-weight: 600;
+                margin-bottom: 16px;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+            }
+
+            .filter-group h4::before {
+                content: '';
+                width: 3px;
+                height: 16px;
+                background: linear-gradient(135deg, #3b82f6, #10b981);
+                border-radius: 2px;
+            }
+
+            .checkbox-group {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+                gap: 12px;
+            }
+
+            .filter-checkbox {
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                cursor: pointer;
+                padding: 8px 12px;
+                border-radius: 8px;
+                transition: all 0.2s ease;
+                position: relative;
+            }
+
+            .filter-checkbox:hover {
+                background: #f9fafb;
+                transform: translateX(4px);
+            }
+
+            .filter-checkbox input[type="checkbox"] {
+                display: none;
+            }
+
+            .checkmark {
+                width: 20px;
+                height: 20px;
+                border: 2px solid #d1d5db;
+                border-radius: 4px;
+                position: relative;
+                transition: all 0.3s ease;
+                flex-shrink: 0;
+            }
+
+            .filter-checkbox input[type="checkbox"]:checked + .checkmark {
+                background: linear-gradient(135deg, #3b82f6, #10b981);
+                border-color: #3b82f6;
+            }
+
+            .filter-checkbox input[type="checkbox"]:checked + .checkmark::after {
+                content: '✓';
+                position: absolute;
+                top: 50%;
+                left: 50%;
+                transform: translate(-50%, -50%);
+                color: white;
+                font-size: 12px;
+                font-weight: bold;
+            }
+
+            .range-group {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 16px;
+            }
+
+            .range-input {
+                display: flex;
+                flex-direction: column;
+                gap: 8px;
+            }
+
+            .range-input label {
+                font-size: 0.875rem;
+                font-weight: 500;
+                color: #6b7280;
+            }
+
+            .range-input input {
+                padding: 10px 12px;
+                border: 1px solid #d1d5db;
+                border-radius: 8px;
+                font-size: 0.875rem;
+                transition: all 0.2s ease;
+            }
+
+            .range-input input:focus {
+                outline: none;
+                border-color: #3b82f6;
+                box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+            }
+
+            @media (max-width: 768px) {
+                .filters-modal {
+                    width: 95%;
+                    max-height: 90vh;
+                }
+
+                .checkbox-group {
+                    grid-template-columns: 1fr;
+                }
+
+                .range-group {
+                    grid-template-columns: 1fr;
+                }
+            }
+
+            /* Animação para o contador de filtros */
+            @keyframes pulse {
+                0% { transform: scale(1); }
+                50% { transform: scale(1.2); }
+                100% { transform: scale(1); }
+        }
+
+        @media (max-width: 480px) {
+            .kanban-column {
+                min-width: 250px;
+            }
+            
+            .filter-section {
+                flex-wrap: wrap;
+                justify-content: center;
+            }
+            
+            .action-buttons {
+                gap: 8px;
+            }
+            
+            .btn-icon {
+                padding: 6px 10px;
+                font-size: 0.8125rem;
+            }
+        }
+    </style>
+    {% endblock %}
+
+    {% block content %}
+    <div class="kanban-container">
+        <!-- Barra superior com filtros e ações -->
+        <div class="kanban-top-bar">
+            <div class="top-bar-left">
+                <div class="filter-section">
+                    <div class="filter-item active" onclick="filterLeads('all')">
+                        <span>Todas as negociações</span>
+                    </div>
+                    <div class="filter-item" onclick="filterLeads('urgent')">
+                        <span>Urgentes</span>
+                    </div>
+                    <div class="filter-item" onclick="filterLeads('recent')">
+                        <span>Recentes</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="top-bar-right">
+                <div class="search-box">
+                    <i class="fas fa-search"></i>
+                    <input type="text" placeholder="Buscar negociações..." id="searchInput">
+                </div>
+                
+                <div class="action-buttons">
+                    <button class="btn-icon" title="Filtros" onclick="openFiltersModal()">
+                        <i class="fas fa-filter"></i>
+                        <span class="filter-count" id="activeFiltersCount">0</span>
+                    </button>
+                    
+                                    <button class="btn-icon" title="Configurar Funil" onclick="configurarFunil()">
+                        <i class="fas fa-cog"></i>
+                    </button>
+                    
+                                    <button class="btn-icon" title="Personalizar cartões" onclick="openPersonalizarModal()">
+                        <i class="fas fa-edit"></i>
+                    </button>
+                    
+                    <button class="btn-icon" title="Atualizar dados" onclick="recarregarProspectos()">
+                        <i class="fas fa-sync-alt"></i>
+                    </button>
+                    
+                    <button class="btn-primary">
+                        <i class="fas fa-plus"></i> Criar
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Board do Kanban -->
+        <div class="kanban-board" id="kanbanBoard">
+            <!-- As colunas serão geradas dinamicamente pelo JavaScript baseadas nas etapas do banco de dados -->
+    
+                                        </div>
+        </div>
+
+        <!-- Modal de Personalização dos Cartões -->
+        <div class="modal-overlay" id="personalizarModal">
+            <div class="modal">
+                <div class="modal-header">
+                    <h3 class="modal-title">Personalizar cartões</h3>
+                    <button class="modal-close" onclick="closePersonalizarModal()">&times;</button>
+                </div>
+                
+                <p class="modal-description">
+                    Selecione os campos que devem aparecer no cartão de negociação. A configuração do cartão será exibida apenas no seu perfil e no funil de vendas desse navegador.
+                </p>
+                
+                <div class="field-section">
+                    <div class="section-title">CAMPOS DA NEGOCIAÇÃO</div>
+                    
+                    <div class="field-item">
+                        <input type="checkbox" class="field-checkbox" id="status" checked>
+                        <label for="status" class="field-label">Status da negociação</label>
+                    </div>
+                    
+                    <div class="field-item">
+                        <input type="checkbox" class="field-checkbox" id="destaque" checked>
+                        <label for="destaque" class="field-label">Destaque das negociações sem interação</label>
+                    </div>
+                    
+                    <div class="field-item">
+                        <input type="checkbox" class="field-checkbox" id="nome" checked>
+                        <label for="nome" class="field-label">Nome da negociação</label>
+                    </div>
+                    
+                    <div class="field-item">
+                        <input type="checkbox" class="field-checkbox" id="empresa" checked>
+                        <label for="empresa" class="field-label">Empresa</label>
+                    </div>
+                    
+                    <div class="field-item">
+                        <input type="checkbox" class="field-checkbox" id="responsavel" checked>
+                        <label for="responsavel" class="field-label">Responsável</label>
+                    </div>
+                    
+                    <div class="field-item">
+                        <input type="checkbox" class="field-checkbox" id="campanha" checked>
+                        <label for="campanha" class="field-label">Campanha</label>
+                    </div>
+                    
+                    <div class="field-item">
+                        <input type="checkbox" class="field-checkbox" id="fonte" checked>
+                        <label for="fonte" class="field-label">Fonte</label>
+                    </div>
+                    
+                    <div class="field-item">
+                        <input type="checkbox" class="field-checkbox" id="qualificacao">
+                        <label for="qualificacao" class="field-label">Qualificação</label>
+                    </div>
+                    
+                    <div class="field-item">
+                        <input type="checkbox" class="field-checkbox" id="valor-unico">
+                        <label for="valor-unico" class="field-label">Valor único</label>
+                    </div>
+                    
+                    <div class="field-item">
+                        <input type="checkbox" class="field-checkbox" id="valor-recorrente">
+                        <label for="valor-recorrente" class="field-label">Valor recorrente</label>
+                    </div>
+                    
+                    <div class="field-item">
+                        <input type="checkbox" class="field-checkbox" id="data-criacao">
+                        <label for="data-criacao" class="field-label">Data de criação</label>
+                    </div>
+                    
+                    <div class="field-item">
+                        <input type="checkbox" class="field-checkbox" id="ultimo-contato">
+                        <label for="ultimo-contato" class="field-label">Data de último contato</label>
+                    </div>
+                    
+                    <div class="field-item">
+                        <input type="checkbox" class="field-checkbox" id="data-fechamento">
+                        <label for="ultimo-contato" class="field-label">Data de fechamento</label>
+                    </div>
+                    
+                    <div class="field-item">
+                        <input type="checkbox" class="field-checkbox" id="previsao-fechamento">
+                        <label for="previsao-fechamento" class="field-label">Data de previsão de fechamento</label>
+                    </div>
+                </div>
+                
+                <div class="field-section">
+                    <div class="section-title">CAMPOS PERSONALIZADOS DA NEGOCIAÇÃO</div>
+                    
+                    <div class="field-item">
+                        <input type="checkbox" class="field-checkbox" id="protocolos">
+                        <label for="protocolos" class="field-label">Protocolos de interação</label>
+                    </div>
+                    
+                    <div class="field-item">
+                        <input type="checkbox" class="field-checkbox" id="filial">
+                        <label for="filial" class="field-label">Filial</label>
+                    </div>
+                    
+                    <div class="field-item">
+                        <input type="checkbox" class="field-checkbox" id="status-servico">
+                        <label for="status-servico" class="field-label">Status do serviço</label>
+                    </div>
+                </div>
+                
+                <div class="modal-actions">
+                    <button class="btn-restore" onclick="restaurarPadrao()">Restaurar padrão</button>
+                    <button class="btn-save" onclick="salvarPersonalizacao()">Salvar</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal de Configuração do Funil -->
+        <div class="modal-overlay" id="configurarFunilModal">
+            <div class="modal" style="max-width: 800px;">
+                <div class="modal-header">
+                    <h3 class="modal-title">
+                        <i class="fas fa-cogs" style="color: #3b82f6; margin-right: 8px;"></i>
+                        Configurar Funil de Vendas
+                    </h3>
+                    <button class="modal-close" onclick="closeConfigurarFunilModal()">&times;</button>
+                </div>
+                
+                <div class="modal-description" style="background: #f0f9ff; padding: 16px; border-radius: 8px; margin-bottom: 24px; border-left: 4px solid #3b82f6;">
+                    <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
+                        <i class="fas fa-info-circle" style="color: #3b82f6;"></i>
+                        <strong style="color: #1e40af;">Etapas Sincronizadas com o Banco de Dados</strong>
+                    </div>
+                    <p style="margin: 0; color: #1e40af; font-size: 0.9rem; line-height: 1.4;">
+                        As etapas são gerenciadas pelo admin do Django e sincronizadas automaticamente. 
+                        Use os botões de ação para visualizar detalhes ou editar no painel administrativo.
+                    </p>
+                </div>
+                
+                <div class="funnel-stages" id="funnelStages">
+                    <!-- As etapas serão geradas dinamicamente -->
+                </div>
+                
+                <div class="add-stage-section">
+                    <button class="btn-add-stage" onclick="addNewStage()">
+                        <i class="fas fa-plus"></i> Adicionar Nova Etapa
+                    </button>
+                </div>
+                
+                <div class="modal-footer">
+                    <button class="btn-modal-secondary" onclick="restaurarEtapasPadrao()">
+                        <i class="fas fa-sync"></i> Recarregar Etapas
+                    </button>
+                    <button class="btn-modal-primary" onclick="salvarConfiguracaoFunil()">
+                        <i class="fas fa-info"></i> Informações
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal de Detalhes do Lead -->
+        <div class="modal-overlay" id="leadModal">
+            <div class="modal lead-modal">
+                <div class="modal-header">
+                    <h3 class="modal-title" id="leadModalTitle">Detalhes do Lead</h3>
+                    <button class="modal-close" onclick="closeLeadModal()">&times;</button>
+                </div>
+                
+                <div class="lead-modal-content">
+                    <div class="lead-modal-section">
+                        <h4>Informações Pessoais</h4>
+                        <div class="info-grid">
+                            <div class="info-item">
+                                <label>Nome:</label>
+                                <span id="modalLeadName">-</span>
+                            </div>
+                            <div class="info-item">
+                                <label>Empresa:</label>
+                                <span id="modalLeadCompany">-</span>
+                            </div>
+                            <div class="info-item">
+                                <label>Email:</label>
+                                <span id="modalLeadEmail">-</span>
+                            </div>
+                            <div class="info-item">
+                                <label>Telefone:</label>
+                                <span id="modalLeadPhone">-</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="lead-modal-section">
+                        <h4>Status e Valor</h4>
+                        <div class="info-grid">
+                            <div class="info-item">
+                                <label>Status:</label>
+                                <span id="modalLeadStatus" class="status-badge">-</span>
+                            </div>
+                            <div class="info-item">
+                                <label>Valor:</label>
+                                <span id="modalLeadValue" class="value-badge">-</span>
+                            </div>
+                            <div class="info-item">
+                                <label>Fonte:</label>
+                                <span id="modalLeadSource">-</span>
+                            </div>
+                            <div class="info-item">
+                                <label>Responsável:</label>
+                                <span id="modalLeadResponsible">-</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="lead-modal-section">
+                        <h4>Atividades Recentes</h4>
+                        <div class="activities-list" id="modalActivities">
+                            <div class="activity-item">
+                                <div class="activity-icon">📞</div>
+                                <div class="activity-content">
+                                    <div class="activity-title">Ligação realizada</div>
+                                    <div class="activity-time">Há 2 horas</div>
+                                </div>
+                            </div>
+                            <div class="activity-item">
+                                <div class="activity-icon">📧</div>
+                                <div class="activity-content">
+                                    <div class="activity-title">Email enviado</div>
+                                    <div class="activity-time">Há 5 horas</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="modal-actions">
+                    <button class="btn-modal-secondary" onclick="closeLeadModal()">Fechar</button>
+                    <button class="btn-modal-primary" onclick="editLead()">Editar</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal de Filtros Avançados -->
+        <div class="modal-overlay" id="filtersModal">
+            <div class="modal filters-modal">
+                <div class="modal-header">
+                    <h3 class="modal-title">Filtros Avançados</h3>
+                    <button class="modal-close" onclick="closeFiltersModal()">&times;</button>
+                </div>
+                
+                <div class="filters-content">
+                    <div class="filter-group">
+                        <h4>Status</h4>
+                        <div class="checkbox-group">
+                            <label class="filter-checkbox">
+                                <input type="checkbox" id="filter-novo" checked>
+                                <span class="checkmark"></span>
+                                <span class="status-novo">Novo</span>
+                            </label>
+                            <label class="filter-checkbox">
+                                <input type="checkbox" id="filter-contato" checked>
+                                <span class="checkmark"></span>
+                                <span class="status-contato">Contato</span>
+                            </label>
+                            <label class="filter-checkbox">
+                                <input type="checkbox" id="filter-proposta" checked>
+                                <span class="checkmark"></span>
+                                <span class="status-proposta">Proposta</span>
+                            </label>
+                            <label class="filter-checkbox">
+                                <input type="checkbox" id="filter-fechado" checked>
+                                <span class="checkmark"></span>
+                                <span class="status-fechado">Fechado</span>
+                            </label>
+                            <label class="filter-checkbox">
+                                <input type="checkbox" id="filter-rejeitado" checked>
+                                <span class="checkmark"></span>
+                                <span class="status-rejeitado">Rejeitado</span>
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <div class="filter-group">
+                        <h4>Valor</h4>
+                        <div class="range-group">
+                            <div class="range-input">
+                                <label>Valor mínimo:</label>
+                                <input type="number" id="filter-min-value" placeholder="R$ 0" min="0" step="100">
+                            </div>
+                            <div class="range-input">
+                                <label>Valor máximo:</label>
+                                <input type="number" id="filter-max-value" placeholder="R$ 50.000" min="0" step="100">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="filter-group">
+                        <h4>Fonte</h4>
+                        <div class="checkbox-group">
+                            <label class="filter-checkbox">
+                                <input type="checkbox" id="filter-google-ads" checked>
+                                <span class="checkmark"></span>
+                                Google Ads
+                            </label>
+                            <label class="filter-checkbox">
+                                <input type="checkbox" id="filter-facebook-ads" checked>
+                                <span class="checkmark"></span>
+                                Facebook Ads
+                            </label>
+                            <label class="filter-checkbox">
+                                <input type="checkbox" id="filter-linkedin" checked>
+                                <span class="checkmark"></span>
+                                LinkedIn
+                            </label>
+                            <label class="filter-checkbox">
+                                <input type="checkbox" id="filter-instagram" checked>
+                                <span class="checkmark"></span>
+                                Instagram
+                            </label>
+                            <label class="filter-checkbox">
+                                <input type="checkbox" id="filter-organico" checked>
+                                <span class="checkmark"></span>
+                                Tráfego Orgânico
+                            </label>
+                            <label class="filter-checkbox">
+                                <input type="checkbox" id="filter-indicacao" checked>
+                                <span class="checkmark"></span>
+                                Indicação
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <div class="filter-group">
+                        <h4>Responsável</h4>
+                        <div class="checkbox-group">
+                            <label class="filter-checkbox">
+                                <input type="checkbox" id="filter-robot" checked>
+                                <span class="checkmark"></span>
+                                🤖 Robô/Automação
+                            </label>
+                            <label class="filter-checkbox">
+                                <input type="checkbox" id="filter-joao-silva" checked>
+                                <span class="checkmark"></span>
+                                👤 João Silva
+                            </label>
+                            <label class="filter-checkbox">
+                                <input type="checkbox" id="filter-maria-santos" checked>
+                                <span class="checkmark"></span>
+                                👤 Maria Santos
+                            </label>
+                            <label class="filter-checkbox">
+                                <input type="checkbox" id="filter-carlos-lima" checked>
+                                <span class="checkmark"></span>
+                                👤 Carlos Lima
+                            </label>
+                            <label class="filter-checkbox">
+                                <input type="checkbox" id="filter-ana-costa" checked>
+                                <span class="checkmark"></span>
+                                👤 Ana Costa
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <div class="filter-group">
+                        <h4>Urgência</h4>
+                        <div class="checkbox-group">
+                            <label class="filter-checkbox">
+                                <input type="checkbox" id="filter-urgent" checked>
+                                <span class="checkmark"></span>
+                                <span style="color: #ef4444;">⚡ Urgente (< 5 min)</span>
+                            </label>
+                            <label class="filter-checkbox">
+                                <input type="checkbox" id="filter-warning" checked>
+                                <span class="checkmark"></span>
+                                <span style="color: #f59e0b;">⚠️ Atenção (< 10 min)</span>
+                            </label>
+                            <label class="filter-checkbox">
+                                <input type="checkbox" id="filter-normal" checked>
+                                <span class="checkmark"></span>
+                                <span style="color: #6b7280;">⏰ Normal (> 10 min)</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="modal-actions">
+                    <button class="btn-modal-secondary" onclick="clearAllFilters()">Limpar Filtros</button>
+                    <button class="btn-modal-primary" onclick="applyFilters()">Aplicar Filtros</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endblock %}
+
+    {% block extra_js %}
+    <script>
+        // Funcionalidade de drag and drop para o kanban
+        // Variável global para armazenar as etapas
+        let etapasKanban = [];
+
+        // Função para carregar etapas do banco de dados
+        async function carregarEtapasKanban() {
+            try {
+                console.log('🚀 Carregando etapas do Kanban...');
+                const response = await fetch('/api/etapas-kanban/');
+                const data = await response.json();
+                
+                if (data.success) {
+                    // Filtrar apenas etapas ativas para o kanban
+                    etapasKanban = data.etapas.filter(etapa => etapa.ativo === true);
+                    console.log('✅ Etapas ativas carregadas:', etapasKanban);
+                    gerarColunasKanban();
+                                        carregarProspectosReais(); // Carregar prospectos reais do banco
+                } else {
+                    console.error('❌ Erro ao carregar etapas:', data.message);
+                    // Fallback para etapas hardcoded se API falhar
+                    criarEtapasPadrao();
+                }
+            } catch (error) {
+                console.error('❌ Erro na requisição das etapas:', error);
+                // Fallback para etapas hardcoded se API falhar
+                criarEtapasPadrao();
+            }
+        }
+
+        // Função para gerar as colunas do Kanban baseadas nas etapas do banco
+        function gerarColunasKanban() {
+            const kanbanBoard = document.getElementById('kanbanBoard');
+            if (!kanbanBoard) return;
+
+            // Limpar conteúdo existente
+            kanbanBoard.innerHTML = '';
+
+            // Gerar colunas para cada etapa
+            etapasKanban.forEach(etapa => {
+                const coluna = document.createElement('div');
+                coluna.className = 'kanban-column';
+                coluna.setAttribute('data-status', etapa.codigo);
+                
+                // Aplicar cores personalizadas da etapa
+                coluna.style.setProperty('--etapa-cor-primaria', etapa.cor_primaria);
+                coluna.style.setProperty('--etapa-cor-secundaria', etapa.cor_secundaria || etapa.cor_primaria);
+
+                coluna.innerHTML = `
+                    <div class="column-header">
+                        <h3><i class="${etapa.icone}" style="color: ${etapa.cor_primaria}; margin-right: 8px;"></i>${etapa.nome}</h3>
+                        <div class="lead-count" id="${etapa.codigo}Count">0</div>
+                    </div>
+                    <div class="column-content" ondrop="drop(event)" ondragover="allowDrop(event)" ondragleave="dragleave(event)">
+                        ${etapa.permite_adicionar_leads ? `
+                            <button class="add-lead-btn" onclick="adicionarLead('${etapa.codigo}')">
+                                <i class="fas fa-plus"></i> Adicionar Lead
+                            </button>
+                        ` : ''}
+                    </div>
+                `;
+
+                kanbanBoard.appendChild(coluna);
+            });
+
+            console.log('✅ Colunas do Kanban geradas com sucesso');
+            
+            // Atualizar CSS dinâmico para as cores das etapas
+            aplicarCoresEtapas();
+            
+            // Nota: updateCounters() será chamado após os cards serem criados
+        }
+
+        // Função para aplicar cores dinâmicas das etapas
+        function aplicarCoresEtapas() {
+            let cssRules = '';
+            
+            etapasKanban.forEach(etapa => {
+                // CSS para a coluna
+                cssRules += `
+                    .kanban-column[data-status="${etapa.codigo}"] .column-header h3 {
+                        color: ${etapa.cor_primaria};
+                    }
+                    .kanban-column[data-status="${etapa.codigo}"] .lead-count {
+                        background: ${etapa.cor_gradiente || etapa.cor_primaria};
+                        color: #fff;
+                    }
+                    .kanban-column[data-status="${etapa.codigo}"]:hover::before {
+                        background: ${etapa.cor_gradiente || etapa.cor_primaria};
+                    }
+                `;
+            });
+
+            // Adicionar CSS ao head
+            let styleElement = document.getElementById('kanban-dynamic-styles');
+            if (!styleElement) {
+                styleElement = document.createElement('style');
+                styleElement.id = 'kanban-dynamic-styles';
+                document.head.appendChild(styleElement);
+            }
+            styleElement.textContent = cssRules;
+        }
+
+        // Função para criar etapas padrão em caso de erro na API
+        function criarEtapasPadrao() {
+            console.log('⚠️ Usando etapas padrão como fallback');
+            etapasKanban = [
+                {
+                    id: 1,
+                    nome: 'Leads',
+                    codigo: 'leads',
+                    cor_primaria: '#3b82f6',
+                    cor_secundaria: '#1d4ed8',
+                    icone: 'fas fa-user-plus',
+                    permite_adicionar_leads: true,
+                    cor_gradiente: 'linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)'
+                },
+                {
+                    id: 2,
+                    nome: 'Prospectos',
+                    codigo: 'prospectos',
+                    cor_primaria: '#10b981',
+                    cor_secundaria: '#059669',
+                    icone: 'fas fa-search',
+                    permite_adicionar_leads: false,
+                    cor_gradiente: 'linear-gradient(135deg, #10b981 0%, #059669 100%)'
+                },
+                {
+                    id: 3,
+                    nome: 'Vendas',
+                    codigo: 'vendas',
+                    cor_primaria: '#f59e0b',
+                    cor_secundaria: '#d97706',
+                    icone: 'fas fa-handshake',
+                    permite_adicionar_leads: false,
+                    cor_gradiente: 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)'
+                },
+                {
+                    id: 4,
+                    nome: 'Rejeitados',
+                    codigo: 'rejeitados',
+                    cor_primaria: '#ef4444',
+                    cor_secundaria: '#dc2626',
+                    icone: 'fas fa-times-circle',
+                    permite_adicionar_leads: false,
+                    cor_gradiente: 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)'
+                },
+                {
+                    id: 5,
+                    nome: 'Clientes',
+                    codigo: 'clientes',
+                    cor_primaria: '#8b5cf6',
+                    cor_secundaria: '#7c3aed',
+                    icone: 'fas fa-crown',
+                    permite_adicionar_leads: false,
+                    cor_gradiente: 'linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%)'
+                }
+            ];
+            gerarColunasKanban();
+        }
+
+        // Função para carregar prospectos reais do banco
+        function carregarProspectosReais() {
+            console.log('🔄 Iniciando carregamento de prospectos reais...');
+            fetch('/api/prospectos/kanban/')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        console.log(`✅ Prospectos carregados: ${data.prospectos.length} prospectos`);
+                        
+                        // Limpar cards existentes
+                        limparCardsExistentes();
+                        
+                        // Criar cards para cada prospecto
+                        let cardsCriados = 0;
+                        data.prospectos.forEach(prospecto => {
+                            if (criarCardProspecto(prospecto)) {
+                                cardsCriados++;
+                            }
+                        });
+                        
+                        console.log(`📊 Cards criados: ${cardsCriados}/${data.prospectos.length}`);
+                        
+                        // Aguardar um pouco para garantir que os cards foram renderizados no DOM
+                        setTimeout(() => {
+                            updateCounters();
+                        }, 100);
+                    } else {
+                        console.error('❌ Erro ao carregar prospectos:', data.error);
+                        // Fallback para dados de exemplo se houver erro
+                        carregarLeadsExemplo();
+                    }
+                })
+                .catch(error => {
+                    console.error('❌ Erro na requisição:', error);
+                    // Fallback para dados de exemplo se houver erro
+                    carregarLeadsExemplo();
+                });
+        }
+        
+        // Função para limpar cards existentes
+        function limparCardsExistentes() {
+            const cards = document.querySelectorAll('.lead-card');
+            console.log(`🧹 Limpando ${cards.length} cards existentes`);
+            cards.forEach(card => card.remove());
+        }
+        
+        // Função para carregar alguns leads de exemplo (fallback)
+        function carregarLeadsExemplo() {
+            // Adicionar alguns cards de exemplo para testar
+            const leadsExemplo = [
+                {
+                    id: 'lead-joao-silva',
+                    nome: 'João Silva',
+                    telefone: '(11) 99999-8888',
+                    status: 'Novo',
+                    fonte: 'Indicação - BuzzLead',
+                    valor: 'R$ 2.500,00',
+                    etapa: 'leads',
+                    prioridade: 'alta'
+                },
+                {
+                    id: 'lead-ana-costa',
+                    nome: 'Ana Costa',
+                    telefone: '(41) 66666-5555',
+                    status: 'Contato',
+                    fonte: 'LinkedIn',
+                    valor: 'R$ 4.500,00',
+                    etapa: 'prospectos',
+                    prioridade: 'alta'
+                },
+                {
+                    id: 'lead-fernanda-rocha',
+                    nome: 'Fernanda Rocha',
+                    telefone: '(11) 44444-3333',
+                    status: 'Proposta',
+                    fonte: 'Indicação - Cliente',
+                    valor: 'R$ 15.000,00',
+                    etapa: 'vendas',
+                    prioridade: 'alta'
+                }
+            ];
+
+            leadsExemplo.forEach(lead => {
+                criarCardLead(lead);
+            });
+
+            // Aguardar um pouco para garantir que os cards foram renderizados no DOM
+            setTimeout(() => {
+                updateCounters();
+            }, 100);
+        }
+
+        // Função para criar um card de prospecto real
+        function criarCardProspecto(prospecto) {
+            const coluna = document.querySelector(`[data-status="${prospecto.etapa}"] .column-content`);
+            if (!coluna) {
+                console.warn(`⚠️ Coluna não encontrada para etapa: ${prospecto.etapa}`);
+                return false;
+            }
+
+            const card = document.createElement('div');
+            card.className = 'lead-card';
+            card.id = `prospecto-${prospecto.prospecto_id}`;
+            card.draggable = true;
+            card.setAttribute('ondragstart', 'drag(event)');
+            card.setAttribute('data-prospecto-id', prospecto.prospecto_id);
+            card.setAttribute('data-etapa-original', prospecto.etapa);
+
+            // Determinar status do robô baseado no status do prospecto
+            let robotStatus = 'Processando...';
+            let robotIcon = '🤖';
+            let robotActive = 'Ativo';
+            
+            if (prospecto.status === 'processado') {
+                robotStatus = 'Qualificado';
+                robotIcon = '✅';
+                robotActive = 'Concluído';
+            } else if (prospecto.status === 'finalizado') {
+                robotStatus = 'Convertido';
+                robotIcon = '💰';
+                robotActive = 'Venda';
+            } else if (prospecto.status === 'erro') {
+                robotStatus = 'Erro';
+                robotIcon = '⚠️';
+                robotActive = 'Pendente';
+            }
+
+            card.innerHTML = `
+                <div class="lead-priority priority-${prospecto.prioridade_card}"></div>
+                
+                <div class="lead-robot-status">
+                    <div class="robot-status-left">
+                        <div class="robot-status-icon status-robot">${robotIcon}</div>
+                        <div class="robot-step-name">${robotStatus}</div>
+                    </div>
+                    <div class="robot-time-remaining">${robotActive}</div>
+                </div>
+                
+                <div class="lead-name">${prospecto.nome}</div>
+                <div class="lead-phone">${prospecto.telefone}</div>
+                <div class="lead-status status-${prospecto.status.toLowerCase()}">${prospecto.status}</div>
+                <div class="lead-source">${prospecto.fonte}</div>
+                
+                <div class="lead-actions">
+                    <div class="lead-value">${prospecto.valor}</div>
+                    <button class="btn-secondary" style="padding: 6px 12px; font-size: 0.75rem;" onclick="verDetalhesProspecto(${prospecto.prospecto_id})">Ver</button>
+                </div>
+            `;
+
+            // Inserir antes do botão "Adicionar Lead" se existir
+            const addBtn = coluna.querySelector('.add-lead-btn');
+            if (addBtn) {
+                coluna.insertBefore(card, addBtn);
+            } else {
+                coluna.appendChild(card);
+            }
+            
+            return true;
+        }
+        
+        // Função para criar um card de lead (mantida para compatibilidade)
+        function criarCardLead(lead) {
+            const coluna = document.querySelector(`[data-status="${lead.etapa}"] .column-content`);
+            if (!coluna) return;
+
+            const card = document.createElement('div');
+            card.className = 'lead-card';
+            card.id = lead.id;
+            card.draggable = true;
+            card.setAttribute('ondragstart', 'drag(event)');
+
+            card.innerHTML = `
+                <div class="lead-priority priority-${lead.prioridade}"></div>
+                
+                <div class="lead-robot-status">
+                    <div class="robot-status-left">
+                        <div class="robot-status-icon status-robot">🤖</div>
+                        <div class="robot-step-name">Processando...</div>
+                    </div>
+                    <div class="robot-time-remaining">Ativo</div>
+                </div>
+                
+                <div class="lead-name">${lead.nome}</div>
+                <div class="lead-phone">${lead.telefone}</div>
+                <div class="lead-status status-${lead.status.toLowerCase()}">${lead.status}</div>
+                <div class="lead-source">${lead.fonte}</div>
+                
+                <div class="lead-actions">
+                    <div class="lead-value">${lead.valor}</div>
+                    <button class="btn-secondary" style="padding: 6px 12px; font-size: 0.75rem;">+ Tarefa</button>
+                </div>
+            `;
+
+            // Inserir antes do botão "Adicionar Lead" se existir
+            const addBtn = coluna.querySelector('.add-lead-btn');
+            if (addBtn) {
+                coluna.insertBefore(card, addBtn);
+            } else {
+                coluna.appendChild(card);
+            }
+        }
+
+        // Função para recarregar prospectos
+        function recarregarProspectos() {
+            console.log('🔄 Recarregando prospectos...');
+            
+            // Mostrar indicador de loading
+            const loadingIndicator = document.createElement('div');
+            loadingIndicator.id = 'loading-indicator';
+            loadingIndicator.innerHTML = `
+                <div style="position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 10000; background: rgba(255, 255, 255, 0.95); padding: 20px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);">
+                    <div style="text-align: center;">
+                        <i class="fas fa-sync-alt fa-spin" style="font-size: 24px; color: #3b82f6; margin-bottom: 8px;"></i>
+                        <div style="font-size: 14px; color: #6b7280;">Atualizando dados...</div>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(loadingIndicator);
+            
+            // Recarregar prospectos
+            carregarProspectosReais();
+            
+            // Remover indicador após um tempo
+            setTimeout(() => {
+                const indicator = document.getElementById('loading-indicator');
+                if (indicator) {
+                    indicator.remove();
+                }
+            }, 2000);
+        }
+        
+        // Função para ver detalhes do prospecto
+        async function verDetalhesProspecto(prospectoId) {
+            // Mostrar modal de loading
+            const loadingContent = `
+                <div style="text-align: center; padding: 40px;">
+                    <div style="font-size: 1.2rem; margin-bottom: 16px; color: #374151;">
+                        <i class="fas fa-user-circle" style="margin-right: 8px; color: #3b82f6;"></i>
+                        Carregando Detalhes
+                    </div>
+                    <div style="background: #f8fafc; padding: 20px; border-radius: 8px; margin-bottom: 16px;">
+                        <i class="fas fa-spinner fa-spin" style="font-size: 24px; color: #3b82f6; margin-bottom: 8px;"></i>
+                        <div style="font-size: 0.9rem; color: #6b7280;">Buscando informações do prospecto...</div>
+                    </div>
+                </div>
+            `;
+            
+            const modalId = showCustomModal('Detalhes do Prospecto', loadingContent, true);
+            
+            try {
+                // Buscar detalhes do prospecto
+                const response = await fetch(`/api/prospectos/${prospectoId}/detalhes/`);
+                const data = await response.json();
+                
+                if (data.success) {
+                    // Buscar histórico completo
+                    const historicoResponse = await fetch(`/api/prospectos/${prospectoId}/historico/`);
+                    const historicoData = await historicoResponse.json();
+                    
+                    // Atualizar modal com dados reais
+                    updateProspectoModal(data.data, historicoData.success ? historicoData.data : null, modalId);
+                } else {
+                    // Mostrar erro
+                    const errorContent = `
+                        <div style="text-align: center; padding: 20px;">
+                            <div style="font-size: 1.2rem; margin-bottom: 16px; color: #ef4444;">
+                                <i class="fas fa-exclamation-triangle" style="margin-right: 8px;"></i>
+                                Erro ao Carregar
+                            </div>
+                            <div style="background: #fef2f2; padding: 16px; border-radius: 8px; margin-bottom: 16px; border-left: 4px solid #ef4444;">
+                                <div style="font-size: 0.9rem; color: #991b1b;">${data.error || 'Erro desconhecido'}</div>
+                            </div>
+                            <div style="display: flex; gap: 8px; justify-content: center;">
+                                <button onclick="closeCustomModal('${modalId}')" style="background: #6b7280; color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer;">
+                                    Fechar
+                                </button>
+                                <button onclick="verDetalhesProspecto(${prospectoId})" style="background: #3b82f6; color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer;">
+                                    Tentar Novamente
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                    
+                    const modal = document.getElementById(modalId);
+                    if (modal) {
+                        modal.querySelector('.modal-content').innerHTML = errorContent;
+                    }
+                }
+            } catch (error) {
+                console.error('Erro ao buscar detalhes do prospecto:', error);
+                
+                const errorContent = `
+                    <div style="text-align: center; padding: 20px;">
+                        <div style="font-size: 1.2rem; margin-bottom: 16px; color: #ef4444;">
+                            <i class="fas fa-exclamation-triangle" style="margin-right: 8px;"></i>
+                            Erro de Conexão
+                        </div>
+                        <div style="background: #fef2f2; padding: 16px; border-radius: 8px; margin-bottom: 16px; border-left: 4px solid #ef4444;">
+                            <div style="font-size: 0.9rem; color: #991b1b;">Não foi possível conectar ao servidor. Verifique sua conexão.</div>
+                        </div>
+                        <div style="display: flex; gap: 8px; justify-content: center;">
+                            <button onclick="closeCustomModal('${modalId}')" style="background: #6b7280; color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer;">
+                                Fechar
+                            </button>
+                            <button onclick="verDetalhesProspecto(${prospectoId})" style="background: #3b82f6; color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer;">
+                                Tentar Novamente
+                            </button>
+                        </div>
+                    </div>
+                `;
+                
+                const modal = document.getElementById(modalId);
+                if (modal) {
+                    modal.querySelector('.modal-content').innerHTML = errorContent;
+                }
+            }
+        }
+        
+        // Função para atualizar o modal com dados do prospecto
+        function updateProspectoModal(prospectoData, historicoData, modalId) {
+            const { prospecto, lead } = prospectoData;
+            
+            // Formatar data
+            const formatDate = (dateString) => {
+                if (!dateString) return 'N/A';
+                return new Date(dateString).toLocaleString('pt-BR');
+            };
+            
+            // Formatar valor monetário
+            const formatCurrency = (value) => {
+                if (!value) return 'N/A';
+                return new Intl.NumberFormat('pt-BR', {
+                    style: 'currency',
+                    currency: 'BRL'
+                }).format(value);
+            };
+            
+            // Gerar status badge
+            const getStatusBadge = (status, display) => {
+                const statusClass = status ? status.toLowerCase().replace('_', '-') : 'unknown';
+                return `<span class="status-badge status-${statusClass}">${display || status || 'N/A'}</span>`;
+            };
+            
+            // Gerar badge de valor monetário
+            const getValueBadge = (value) => {
+                if (!value) return 'N/A';
+                return `<span class="value-badge">${formatCurrency(value)}</span>`;
+            };
+            
+            // Gerar display de cor da etapa
+            const getEtapaColorDisplay = (color) => {
+                if (!color) return 'N/A';
+                return `
+                    <div class="etapa-color-display">
+                        <div class="etapa-color-swatch" style="background: ${color};"></div>
+                        <span style="font-family: monospace; font-weight: 600;">${color}</span>
+                    </div>
+                `;
+            };
+            
+            // Gerar seção de informações
+            const generateInfoSection = (title, icon, data, fields) => {
+                let html = `
+                    <div class="lead-modal-section">
+                        <h4><i class="${icon}"></i> ${title}</h4>
+                        <div class="info-grid">
+                `;
+                
+                fields.forEach(field => {
+                    const value = data[field.key];
+                    const displayValue = field.formatter ? field.formatter(value) : (value || 'N/A');
+                    html += `
+                        <div class="info-item">
+                            <label>${field.label}:</label>
+                            <span>${displayValue}</span>
+                        </div>
+                    `;
+                });
+                
+                html += `
+                        </div>
+                    </div>
+                `;
+                return html;
+            };
+            
+            // Gerar seção de histórico
+            const generateHistorySection = (title, icon, items, itemRenderer) => {
+                if (!items || items.length === 0) {
+                    return `
+                        <div class="lead-modal-section">
+                            <h4><i class="${icon}"></i> ${title}</h4>
+                            <div style="text-align: center; padding: 20px; color: #6b7280;">
+                                <i class="fas fa-inbox" style="font-size: 24px; margin-bottom: 8px; opacity: 0.5;"></i>
+                                <div>Nenhum registro encontrado</div>
+                            </div>
+                        </div>
+                    `;
+                }
+                
+                let html = `
+                    <div class="lead-modal-section">
+                        <h4><i class="${icon}"></i> ${title} (${items.length})</h4>
+                        <div class="activities-list">
+                `;
+                
+                items.forEach(item => {
+                    html += itemRenderer(item);
+                });
+                
+                html += `
+                        </div>
+                    </div>
+                `;
+                return html;
+            };
+            
+            // Renderizador para contatos
+            const renderContact = (contato) => `
+                <div class="activity-item">
+                    <div class="activity-icon" style="background: linear-gradient(135deg, #3b82f6, #1d4ed8); color: white;">
+                        <i class="fas fa-phone"></i>
+                    </div>
+                    <div class="activity-content">
+                        <div class="activity-title">${contato.tipo_contato_display || contato.tipo_contato}</div>
+                        <div class="activity-time">${formatDate(contato.data_contato)}</div>
+                        ${contato.observacoes ? `<div style="font-size: 0.875rem; color: #6b7280; margin-top: 8px; padding: 8px 12px; background: rgba(249, 250, 251, 0.8); border-radius: 8px; border-left: 3px solid #3b82f6;">${contato.observacoes}</div>` : ''}
+                        <div style="display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap;">
+                            ${getStatusBadge(contato.status, contato.status_display)}
+                            ${contato.converteu_lead ? '<span style="background: linear-gradient(135deg, #10b981, #059669); color: white; padding: 4px 12px; border-radius: 20px; font-size: 0.75rem; font-weight: 600; box-shadow: 0 2px 8px rgba(16, 185, 129, 0.3);"><i class="fas fa-check" style="margin-right: 4px;"></i>Convertido</span>' : ''}
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            // Renderizador para atendimentos
+            const renderAtendimento = (atendimento) => `
+                <div class="activity-item">
+                    <div class="activity-icon" style="background: linear-gradient(135deg, #8b5cf6, #7c3aed); color: white;">
+                        <i class="fas fa-robot"></i>
+                    </div>
+                    <div class="activity-content">
+                        <div class="activity-title">${atendimento.fluxo_nome || 'Atendimento Automatizado'}</div>
+                        <div class="activity-time">${formatDate(atendimento.data_inicio)} - ${formatDate(atendimento.data_fim)}</div>
+                        ${atendimento.observacoes ? `<div style="font-size: 0.875rem; color: #6b7280; margin-top: 8px; padding: 8px 12px; background: rgba(249, 250, 251, 0.8); border-radius: 8px; border-left: 3px solid #8b5cf6;">${atendimento.observacoes}</div>` : ''}
+                        <div style="display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap;">
+                            ${getStatusBadge(atendimento.status, atendimento.status_display)}
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            // Construir conteúdo do modal
+            const modalContent = `
+                <div class="lead-modal-content">
+                    ${generateInfoSection('Informações do Prospecto', 'fas fa-user', prospecto, [
+                        { key: 'nome_prospecto', label: 'Nome' },
+                        { key: 'status_display', label: 'Status' },
+                        { key: 'data_criacao', label: 'Data de Criação', formatter: formatDate },
+                        { key: 'data_processamento', label: 'Data de Processamento', formatter: formatDate },
+                        { key: 'tentativas_processamento', label: 'Tentativas' },
+                        { key: 'tempo_processamento', label: 'Tempo (s)', formatter: (v) => v ? `${v}s` : 'N/A' },
+                        { key: 'score_conversao', label: 'Score Conversão', formatter: (v) => v ? `${v}%` : 'N/A' },
+                        { key: 'prioridade', label: 'Prioridade' },
+                        { key: 'usuario_processamento', label: 'Processado por' }
+                    ])}
+                    
+                    ${lead ? generateInfoSection('Informações do Lead', 'fas fa-user-tag', lead, [
+                        { key: 'nome_razaosocial', label: 'Nome/Razão Social' },
+                        { key: 'telefone', label: 'Telefone' },
+                        { key: 'email', label: 'Email' },
+                        { key: 'empresa', label: 'Empresa' },
+                        { key: 'origem_display', label: 'Origem' },
+                        { key: 'valor', label: 'Valor', formatter: getValueBadge },
+                        { key: 'data_cadastro', label: 'Data de Cadastro', formatter: formatDate },
+                        { key: 'status_api_display', label: 'Status API' },
+                        { key: 'score_qualificacao', label: 'Score Qualificação', formatter: (v) => v ? `<span style="background: linear-gradient(135deg, #3b82f6, #10b981); color: white; padding: 4px 12px; border-radius: 20px; font-weight: 700;">${v}/10</span>` : 'N/A' },
+                        { key: 'tentativas_contato', label: 'Tentativas de Contato' },
+                        { key: 'ultimo_contato', label: 'Último Contato', formatter: formatDate }
+                    ]) : ''}
+                    
+                    ${prospecto.etapa_kanban ? generateInfoSection('Etapa Atual', 'fas fa-flag', prospecto.etapa_kanban, [
+                        { key: 'nome', label: 'Nome da Etapa' },
+                        { key: 'codigo', label: 'Código' },
+                        { key: 'cor_primaria', label: 'Cor', formatter: getEtapaColorDisplay }
+                    ]) : ''}
+                    
+                    ${historicoData ? generateHistorySection('Histórico de Contatos', 'fas fa-phone', historicoData.contatos, renderContact) : ''}
+                    
+                    ${historicoData ? generateHistorySection('Histórico de Atendimentos', 'fas fa-robot', historicoData.atendimentos, renderAtendimento) : ''}
+                    
+                    ${historicoData && historicoData.mudancas_etapa ? generateHistorySection('Mudanças de Etapa', 'fas fa-exchange-alt', historicoData.mudancas_etapa, (mudanca) => `
+                        <div class="activity-item">
+                            <div class="activity-icon" style="background: linear-gradient(135deg, #f59e0b, #d97706); color: white;">
+                                <i class="fas fa-exchange-alt"></i>
+                            </div>
+                            <div class="activity-content">
+                                <div class="activity-title">${mudanca.etapa_anterior || 'Início'} → ${mudanca.etapa_nova}</div>
+                                <div class="activity-time">${formatDate(mudanca.data)}</div>
+                                <div style="font-size: 0.875rem; color: #6b7280; margin-top: 8px; padding: 8px 12px; background: rgba(249, 250, 251, 0.8); border-radius: 8px; border-left: 3px solid #f59e0b;">
+                                    <i class="fas fa-user" style="margin-right: 6px; color: #6b7280;"></i>Por: ${mudanca.usuario}
+                                    ${mudanca.observacoes ? `<br><i class="fas fa-comment" style="margin-right: 6px; color: #6b7280;"></i>${mudanca.observacoes}` : ''}
+                                </div>
+                            </div>
+                        </div>
+                    `) : ''}
+                </div>
+                
+                <div class="modal-actions" style="padding: 24px; background: rgba(255, 255, 255, 0.9); border-top: 1px solid rgba(229, 231, 235, 0.5); display: flex; gap: 12px; justify-content: flex-end;">
+                    <button class="btn-modal-secondary" onclick="closeCustomModal('${modalId}')" style="background: linear-gradient(135deg, #f3f4f6, #e5e7eb); color: #374151; border: none; padding: 12px 24px; border-radius: 12px; font-weight: 600; cursor: pointer; transition: all 0.3s ease; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);">
+                        <i class="fas fa-times" style="margin-right: 8px;"></i>Fechar
+                    </button>
+                    <button class="btn-modal-primary" onclick="editarProspecto(${prospecto.id})" style="background: linear-gradient(135deg, #3b82f6, #2563eb); color: white; border: none; padding: 12px 24px; border-radius: 12px; font-weight: 600; cursor: pointer; transition: all 0.3s ease; box-shadow: 0 4px 16px rgba(59, 130, 246, 0.3);">
+                        <i class="fas fa-edit" style="margin-right: 8px;"></i>Editar
+                    </button>
+                </div>
+            `;
+            
+            // Atualizar o modal
+            const modal = document.getElementById(modalId);
+            if (modal) {
+                modal.querySelector('.modal-content').innerHTML = modalContent;
+            }
+        }
+        
+        // Função para editar prospecto (placeholder)
+        function editarProspecto(prospectoId) {
+            showNotification('Funcionalidade de edição será implementada em breve', 'info');
+        }
+        
+        // Função para adicionar novo lead (placeholder)
+        function adicionarLead(codigoEtapa) {
+            const etapa = etapasKanban.find(e => e.codigo === codigoEtapa);
+            if (etapa) {
+                alert(`Adicionar novo lead na etapa: ${etapa.nome}`);
+                // Aqui futuramente será implementada a funcionalidade real
+            }
+        }
+
+        // Funções auxiliares para modais e notificações
+        function showModalError(message) {
+            const stagesContainer = document.getElementById('funnelStages');
+            stagesContainer.innerHTML = `
+                <div style="text-align: center; padding: 40px; color: #ef4444;">
+                    <i class="fas fa-exclamation-triangle" style="font-size: 48px; margin-bottom: 16px; opacity: 0.7;"></i>
+                    <div style="font-size: 1.1rem; margin-bottom: 8px;">Erro</div>
+                    <div style="font-size: 0.9rem; color: #6b7280;">${message}</div>
+                    <button onclick="recarregarEtapas()" 
+                            style="background: #3b82f6; color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; margin-top: 16px;">
+                        Tentar Novamente
+                    </button>
+                </div>
+            `;
+        }
+
+        let customModalActive = false;
+        
+        function showCustomModal(title, content, isLarge = false) {
+            // Criar modal dinâmico
+            const modalId = 'customModal_' + Date.now();
+            const modalSize = isLarge ? 'max-width: 1000px; max-height: 90vh;' : 'max-width: 600px;';
+            const modalHtml = `
+                <div class="modal-overlay" id="${modalId}" style="z-index: 10001;">
+                    <div class="modal" style="${modalSize}">
+                        <div class="modal-header">
+                            <h3 class="modal-title">${title}</h3>
+                            <button class="modal-close" onclick="closeCustomModal('${modalId}')">&times;</button>
+                        </div>
+                        <div class="modal-content" style="max-height: ${isLarge ? '70vh' : 'auto'}; overflow-y: auto;">
+                            ${content}
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            document.body.insertAdjacentHTML('beforeend', modalHtml);
+            const modal = document.getElementById(modalId);
+            modal.classList.add('active');
+            document.body.style.overflow = 'hidden';
+            customModalActive = true;
+            
+            // Animar entrada
+            const modalContent = modal.querySelector('.modal');
+            modalContent.style.transform = 'scale(0.9) translateY(-20px)';
+            modalContent.style.opacity = '0';
+            
+            setTimeout(() => {
+                modalContent.style.transition = 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)';
+                modalContent.style.transform = 'scale(1) translateY(0)';
+                modalContent.style.opacity = '1';
+            }, 10);
+            
+            // Fechar ao clicar fora
+            modal.addEventListener('click', function(e) {
+                if (e.target === modal) {
+                    closeCustomModal(modalId);
+                }
+            });
+            
+            return modalId;
+        }
+
+        function closeCustomModal(modalId = null) {
+            if (modalId) {
+                const modal = document.getElementById(modalId);
+                if (modal) {
+                    const modalContent = modal.querySelector('.modal');
+                    modalContent.style.transform = 'scale(0.9) translateY(-20px)';
+                    modalContent.style.opacity = '0';
+                    
+                    setTimeout(() => {
+                        modal.remove();
+                        if (!document.querySelector('.modal-overlay.active')) {
+                            document.body.style.overflow = 'auto';
+                            customModalActive = false;
+                        }
+                    }, 300);
+                }
+            } else {
+                // Fechar todos os modais customizados
+                const customModals = document.querySelectorAll('[id^="customModal_"]');
+                customModals.forEach(modal => {
+                    const modalContent = modal.querySelector('.modal');
+                    modalContent.style.transform = 'scale(0.9) translateY(-20px)';
+                    modalContent.style.opacity = '0';
+                    
+                    setTimeout(() => {
+                        modal.remove();
+                    }, 300);
+                });
+                
+                setTimeout(() => {
+                    if (!document.querySelector('.modal-overlay.active')) {
+                        document.body.style.overflow = 'auto';
+                        customModalActive = false;
+                    }
+                }, 300);
+            }
+        }
+
+        function showNotification(message, type = 'info') {
+            const colors = {
+                success: { bg: '#10b981', border: '#059669' },
+                error: { bg: '#ef4444', border: '#dc2626' },
+                warning: { bg: '#f59e0b', border: '#d97706' },
+                info: { bg: '#3b82f6', border: '#2563eb' }
+            };
+            
+            const icons = {
+                success: 'fas fa-check-circle',
+                error: 'fas fa-exclamation-circle',
+                warning: 'fas fa-exclamation-triangle',
+                info: 'fas fa-info-circle'
+            };
+            
+            const color = colors[type] || colors.info;
+            const icon = icons[type] || icons.info;
+            
+            const notification = document.createElement('div');
+            notification.style.cssText = `
+                position: fixed;
+                bottom: 20px;
+                right: 20px;
+                background: ${color.bg};
+                color: white;
+                padding: 12px 20px;
+                border-radius: 8px;
+                font-size: 0.875rem;
+                font-weight: 500;
+                box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+                z-index: 10002;
+                opacity: 0;
+                transform: translateY(20px);
+                transition: all 0.3s ease;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                max-width: 300px;
+                border-left: 4px solid ${color.border};
+            `;
+            
+            notification.innerHTML = `
+                <i class="${icon}"></i>
+                <span>${message}</span>
+            `;
+            
+            document.body.appendChild(notification);
+            
+            // Animar entrada
+            setTimeout(() => {
+                notification.style.opacity = '1';
+                notification.style.transform = 'translateY(0)';
+            }, 10);
+            
+            // Remover após 4 segundos
+            setTimeout(() => {
+                notification.style.opacity = '0';
+                notification.style.transform = 'translateY(-20px)';
+                setTimeout(() => notification.remove(), 300);
+            }, 4000);
+        }
+
+        function allowDrop(ev) {
+            ev.preventDefault();
+            const column = ev.currentTarget;
+            column.classList.add('drag-over');
+            
+            // Adicionar placeholder se não existir
+            if (!column.querySelector('.drag-placeholder')) {
+                const placeholder = document.createElement('div');
+                placeholder.className = 'drag-placeholder';
+                
+                // Inserir antes do botão "Adicionar Lead"
+                const addButton = column.querySelector('.add-lead-btn');
+                if (addButton) {
+                    column.insertBefore(placeholder, addButton);
+                } else {
+                    column.appendChild(placeholder);
+                }
+                
+                // Animar entrada
+                setTimeout(() => placeholder.classList.add('active'), 10);
+            }
+        }
+
+        function drag(ev) {
+            // Garantir que o card tenha um ID
+            if (!ev.target.id) {
+                ev.target.id = 'lead-' + Date.now() + '-' + Math.random().toString(36).substr(2, 9);
+            }
+            ev.dataTransfer.setData("text", ev.target.id);
+            ev.target.classList.add('dragging');
+        }
+
+        function drop(ev) {
+            ev.preventDefault();
+            const column = ev.currentTarget;
+            column.classList.remove('drag-over');
+            
+            // Remover placeholder
+            const placeholder = column.querySelector('.drag-placeholder');
+            if (placeholder) {
+                placeholder.classList.remove('active');
+                setTimeout(() => placeholder.remove(), 300);
+            }
+            
+            const data = ev.dataTransfer.getData("text");
+            const draggedElement = document.getElementById(data);
+            
+            if (draggedElement && column.classList.contains('column-content')) {
+                draggedElement.classList.remove('dragging');
+                
+                // Obter informações da nova etapa
+                const kanbanColumn = column.closest('.kanban-column');
+                const newEtapaCodigo = kanbanColumn.getAttribute('data-status');
+                const newEtapaNome = kanbanColumn.querySelector('h3').textContent;
+                
+                // Obter ID do prospecto
+                const prospectoId = draggedElement.getAttribute('data-prospecto-id');
+                const leadName = draggedElement.querySelector('.lead-name')?.textContent;
+                
+                // Encontrar a etapa correspondente no array etapasKanban
+                const novaEtapa = etapasKanban.find(etapa => etapa.codigo === newEtapaCodigo);
+                
+                if (!novaEtapa) {
+                    console.error('❌ Etapa não encontrada:', newEtapaCodigo);
+                    showNotification('Erro: Etapa não encontrada', 'error');
+                    return;
+                }
+                
+                // Animar movimento
+                const originalTransform = draggedElement.style.transform;
+                draggedElement.style.transform = 'scale(1.05) rotate(0deg)';
+                draggedElement.style.transition = 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)';
+                
+                // Inserir antes do botão "Adicionar Lead"
+                const addButton = column.querySelector('.add-lead-btn');
+                if (addButton) {
+                    column.insertBefore(draggedElement, addButton);
+                } else {
+                    column.appendChild(draggedElement);
+                }
+                
+                // Restaurar transform após animação
+                setTimeout(() => {
+                    draggedElement.style.transform = 'scale(1) rotate(0deg)';
+                    setTimeout(() => {
+                        draggedElement.style.transform = originalTransform;
+                        draggedElement.style.transition = '';
+                    }, 300);
+                }, 50);
+                
+                // Refresh do cache após mudança no DOM
+                DOMCache.refresh();
+                
+                // Atualizar contadores
+                updateCounters();
+                
+                console.log(`✅ ${leadName} movido para ${newEtapaNome}`);
+                
+                // Atualizar etapa no banco de dados se for um prospecto real
+                if (prospectoId && novaEtapa.id) {
+                    atualizarEtapaProspecto(prospectoId, novaEtapa.id, leadName, newEtapaNome);
+                } else {
+                    // Para cards de exemplo, apenas mostrar notificação
+                    showMoveNotification(leadName, newEtapaNome);
+                }
+            }
+        }
+        
+        // Função para atualizar etapa do prospecto no banco de dados
+        async function atualizarEtapaProspecto(prospectoId, etapaId, leadName, etapaNome) {
+            try {
+                console.log(`🔄 Atualizando etapa do prospecto ${prospectoId} para etapa ${etapaId} (${etapaNome})`);
+                
+                // Mostrar indicador de loading no card
+                const card = document.querySelector(`[data-prospecto-id="${prospectoId}"]`);
+                if (card) {
+                    card.style.opacity = '0.7';
+                    card.style.pointerEvents = 'none';
+                    
+                    // Adicionar indicador de loading
+                    const loadingIndicator = document.createElement('div');
+                    loadingIndicator.className = 'loading-indicator';
+                    loadingIndicator.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+                    loadingIndicator.style.cssText = `
+                        position: absolute;
+                        top: 50%;
+                        left: 50%;
+                        transform: translate(-50%, -50%);
+                        background: rgba(255, 255, 255, 0.9);
+                        padding: 8px;
+                        border-radius: 50%;
+                        z-index: 10;
+                        color: #3b82f6;
+                    `;
+                    card.style.position = 'relative';
+                    card.appendChild(loadingIndicator);
+                }
+                
+                const response = await fetch(`/api/prospectos/${prospectoId}/etapa/`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': getCookie('csrftoken')
+                    },
+                    body: JSON.stringify({
+                        etapa_id: etapaId
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok && data.success) {
+                    console.log('✅ Etapa atualizada com sucesso:', data);
+                    showNotification(`${leadName} movido para ${etapaNome}`, 'success');
+                    
+                    // Atualizar o status do card se necessário
+                    if (card) {
+                        const statusElement = card.querySelector('.lead-status');
+                        if (statusElement) {
+                            // Atualizar classe de status baseada na nova etapa
+                            statusElement.className = 'lead-status';
+                            statusElement.classList.add(`status-${etapaNome.toLowerCase()}`);
+                            statusElement.textContent = etapaNome;
+                        }
+                        
+                        // Atualizar a etapa original para futuras reversões
+                        card.setAttribute('data-etapa-original', data.data.etapa_codigo);
+                    }
+                } else {
+                    console.error('❌ Erro ao atualizar etapa:', data);
+                    showNotification(`Erro ao mover ${leadName}: ${data.error || 'Erro desconhecido'}`, 'error');
+                    
+                    // Reverter o movimento do card em caso de erro
+                    reverterMovimentoCard(card, leadName);
+                }
+                
+            } catch (error) {
+                console.error('❌ Erro na requisição:', error);
+                showNotification(`Erro de conexão ao mover ${leadName}`, 'error');
+                
+                // Reverter o movimento do card em caso de erro
+                const card = document.querySelector(`[data-prospecto-id="${prospectoId}"]`);
+                if (card) {
+                    reverterMovimentoCard(card, leadName);
+                }
+            } finally {
+                // Restaurar estado do card
+                const card = document.querySelector(`[data-prospecto-id="${prospectoId}"]`);
+                if (card) {
+                    card.style.opacity = '1';
+                    card.style.pointerEvents = 'auto';
+                    
+                    // Remover indicador de loading
+                    const loadingIndicator = card.querySelector('.loading-indicator');
+                    if (loadingIndicator) {
+                        loadingIndicator.remove();
+                    }
+                }
+            }
+        }
+        
+        // Função para reverter movimento do card em caso de erro
+        function reverterMovimentoCard(card, leadName) {
+            if (!card) return;
+            
+            // Encontrar a etapa original do prospecto
+            const etapaOriginal = card.getAttribute('data-etapa-original');
+            if (!etapaOriginal) {
+                console.warn('⚠️ Etapa original não encontrada para reversão');
+                return;
+            }
+            
+            console.log(`⚠️ Revertendo movimento do card ${leadName} para etapa original: ${etapaOriginal}`);
+            
+            // Encontrar a coluna original
+            const colunaOriginal = document.querySelector(`[data-status="${etapaOriginal}"] .column-content`);
+            if (!colunaOriginal) {
+                console.error('❌ Coluna original não encontrada:', etapaOriginal);
+                showNotification(`Erro: Não foi possível reverter ${leadName}`, 'error');
+                return;
+            }
+            
+            // Mover o card de volta para a coluna original
+            const addButton = colunaOriginal.querySelector('.add-lead-btn');
+            if (addButton) {
+                colunaOriginal.insertBefore(card, addButton);
+            } else {
+                colunaOriginal.appendChild(card);
+            }
+            
+            // Atualizar contadores
+            updateCounters();
+            
+            showNotification(`Movimento de ${leadName} revertido devido a erro`, 'warning');
+        }
+        
+        // Função para obter CSRF token
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+        
+        // Função para mostrar notificação de movimento
+        function showMoveNotification(leadName, columnName) {
+            const notification = document.createElement('div');
+            notification.style.cssText = `
+                position: fixed;
+                bottom: 20px;
+                right: 20px;
+                background: linear-gradient(135deg, #10b981, #059669);
+                color: white;
+                padding: 12px 20px;
+                border-radius: 8px;
+                font-size: 0.875rem;
+                font-weight: 500;
+                box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+                z-index: 10000;
+                opacity: 0;
+                transform: translateY(20px);
+                transition: all 0.3s ease;
+            `;
+            notification.textContent = `${leadName} → ${columnName}`;
+            
+            document.body.appendChild(notification);
+            
+            // Animar entrada
+            setTimeout(() => {
+                notification.style.opacity = '1';
+                notification.style.transform = 'translateY(0)';
+            }, 10);
+            
+            // Remover após 3 segundos
+            setTimeout(() => {
+                notification.style.opacity = '0';
+                notification.style.transform = 'translateY(-20px)';
+                setTimeout(() => notification.remove(), 300);
+            }, 2000);
+        }
+
+        // Remover classe drag-over quando sair da área
+        document.addEventListener('dragleave', function(e) {
+            if (e.target.classList.contains('column-content')) {
+                // Verificar se realmente saiu da área (não é um filho)
+                const rect = e.target.getBoundingClientRect();
+                const x = e.clientX;
+                const y = e.clientY;
+                
+                if (x < rect.left || x > rect.right || y < rect.top || y > rect.bottom) {
+                e.target.classList.remove('drag-over');
+                    
+                    // Remover placeholder
+                    const placeholder = e.target.querySelector('.drag-placeholder');
+                    if (placeholder) {
+                        placeholder.classList.remove('active');
+                        setTimeout(() => {
+                            if (placeholder.parentNode) {
+                                placeholder.remove();
+                            }
+                        }, 300);
+                    }
+                }
+            }
+        });
+
+        // Melhorar o drag and drop
+        document.addEventListener('dragover', function(e) {
+            e.preventDefault();
+        });
+
+        // Garantir que os cards sejam arrastáveis
+        document.addEventListener('dragstart', function(e) {
+            if (e.target.classList.contains('lead-card')) {
+                e.dataTransfer.effectAllowed = 'move';
+                e.target.style.opacity = '0.6';
+            }
+        });
+
+        document.addEventListener('dragend', function(e) {
+            if (e.target.classList.contains('lead-card')) {
+                e.target.style.opacity = '1';
+                e.target.classList.remove('dragging');
+            }
+        });
+
+        // Inicializar IDs únicos para todos os cards
+        function initializeCardIds() {
+            const cards = document.querySelectorAll('.lead-card');
+            cards.forEach((card, index) => {
+                if (!card.id) {
+                    card.id = 'lead-auto-' + Date.now() + '-' + index;
+                }
+            });
+            console.log('IDs dos cards inicializados:', cards.length);
+        }
+
+        // Atualizar contadores das colunas
+        function updateCounters() {
+            console.log('🔄 Atualizando contadores...');
+            
+            // Buscar colunas diretamente do DOM para garantir que estão atualizadas
+            const columns = document.querySelectorAll('.kanban-column');
+            
+            columns.forEach(column => {
+                const content = column.querySelector('.column-content');
+                const counter = column.querySelector('.lead-count');
+                
+                if (content && counter) {
+                    const leadCards = content.querySelectorAll('.lead-card');
+                    
+                    // Não contar o botão de adicionar
+                    const actualLeads = Array.from(leadCards).filter(card => 
+                        !card.classList.contains('add-lead-btn')
+                    );
+                    
+                    const count = actualLeads.length;
+                    counter.textContent = count;
+                    
+                    // Log para debug
+                    const etapaNome = column.querySelector('h3')?.textContent || 'Desconhecida';
+                    console.log(`📊 ${etapaNome}: ${count} cards`);
+                }
+            });
+            
+            // Atualizar o cache após contar
+            DOMCache.refresh();
+        }
+
+        // Adicionar eventos de clique nos botões
+        document.addEventListener('DOMContentLoaded', function() {
+            // Carregar etapas do Kanban dinamicamente
+            carregarEtapasKanban();
+            
+            // Inicializar IDs únicos para todos os cards
+            initializeCardIds();
+            
+            // Botão Criar
+            const criarBtn = document.querySelector('.btn-primary');
+            if (criarBtn) {
+                criarBtn.addEventListener('click', function() {
+                    alert('Funcionalidade de criar negociação será implementada posteriormente');
+                });
+            }
+
+            // Botões de adicionar lead nas colunas
+            const addLeadBtns = document.querySelectorAll('.add-lead-btn');
+            addLeadBtns.forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const column = this.closest('.kanban-column');
+                    const status = column.dataset.status;
+                    alert(`Adicionar lead na coluna: ${status}`);
+                });
+            });
+
+            // Cards de lead clicáveis
+            const leadCards = document.querySelectorAll('.lead-card');
+            leadCards.forEach(card => {
+                card.addEventListener('click', function(e) {
+                    // Não abrir modal se clicou em um botão
+                    if (e.target.tagName === 'BUTTON' || e.target.closest('button')) {
+                        return;
+                    }
+                    openLeadModal(this);
+                });
+            });
+
+            // Inicialização completa
+
+            // Filtros clicáveis
+            const filterItems = document.querySelectorAll('.filter-item');
+            filterItems.forEach(item => {
+                item.addEventListener('click', function() {
+                    filterItems.forEach(fi => fi.classList.remove('active'));
+                    this.classList.add('active');
+                });
+            });
+
+            // Atualizar contadores após um tempo para garantir que tudo foi carregado
+            setTimeout(() => {
+                console.log('🔄 Atualização final dos contadores...');
+                updateCounters();
+            }, 1000);
+
+        });
+
+        // Função para filtrar leads
+        function filterLeads(filterType) {
+            const cards = document.querySelectorAll('.lead-card');
+            
+            cards.forEach(card => {
+                let shouldShow = true;
+                
+                switch(filterType) {
+                    case 'urgent':
+                        const timeRemaining = card.querySelector('.robot-time-remaining');
+                        shouldShow = timeRemaining && (
+                            timeRemaining.classList.contains('robot-time-urgent') || 
+                            timeRemaining.classList.contains('robot-time-warning')
+                        );
+                        break;
+                    case 'recent':
+                        // Simular leads recentes (primeiros 3 de cada coluna)
+                        const column = card.closest('.column-content');
+                        const cardsInColumn = Array.from(column.querySelectorAll('.lead-card'));
+                        const cardIndex = cardsInColumn.indexOf(card);
+                        shouldShow = cardIndex < 2;
+                        break;
+                    case 'all':
+                    default:
+                        shouldShow = true;
+                        break;
+                }
+                
+                if (shouldShow) {
+                    card.style.display = 'block';
+                    card.style.opacity = '1';
+                    card.style.transform = 'translateY(0) scale(1)';
+                } else {
+                    card.style.opacity = '0.2';
+                    card.style.transform = 'translateY(-5px) scale(0.98)';
+                }
+            });
+            
+            // Atualizar contadores
+            setTimeout(() => {
+                updateCounters();
+            }, 300);
+        }
+
+
+
+        // Funcionalidade de busca em tempo real
+        function searchLeads(searchTerm) {
+            const cards = DOMCache.getLeadCards();
+            const searchLower = searchTerm.toLowerCase().trim();
+            
+            cards.forEach(card => {
+                if (searchTerm === '') {
+                    // Mostrar todos os cards se não há busca
+                    card.style.display = 'block';
+                    card.style.opacity = '1';
+                    card.style.transform = 'translateY(0)';
+                    return;
+                }
+                
+                const leadName = card.querySelector('.lead-name')?.textContent.toLowerCase() || '';
+                const leadPhone = card.querySelector('.lead-phone')?.textContent.toLowerCase() || '';
+                const leadSource = card.querySelector('.lead-source')?.textContent.toLowerCase() || '';
+                
+                const matches = leadName.includes(searchLower) || 
+                            leadPhone.includes(searchLower) || 
+                            leadSource.includes(searchLower);
+                
+                if (matches) {
+                    card.style.display = 'block';
+                    card.style.opacity = '1';
+                    card.style.transform = 'translateY(0)';
+                    card.style.border = '2px solid #3b82f6';
+                    card.style.boxShadow = '0 8px 25px rgba(59, 130, 246, 0.2)';
+                } else {
+                    card.style.opacity = '0.3';
+                    card.style.transform = 'translateY(-10px) scale(0.95)';
+                    card.style.border = '1px solid rgba(226, 232, 240, 0.5)';
+                    card.style.boxShadow = '0 2px 8px rgba(0, 0, 0, 0.04)';
+                }
+            });
+            
+            // Atualizar contadores após busca
+            setTimeout(() => {
+                updateCounters();
+            }, 300);
+        }
+        
+
+
+        // Efeitos visuais adicionais
+        document.addEventListener('DOMContentLoaded', function() {
+            // Animação de entrada dos cards
+            const cards = document.querySelectorAll('.lead-card');
+            cards.forEach((card, index) => {
+                card.style.opacity = '0';
+                card.style.transform = 'translateY(20px)';
+                
+                setTimeout(() => {
+                    card.style.transition = 'all 0.4s cubic-bezier(0.4, 0, 0.2, 1)';
+                    card.style.opacity = '1';
+                    card.style.transform = 'translateY(0)';
+                }, index * 50);
+            });
+            
+            // Adicionar efeito de digitação na busca
+            const searchInput = document.getElementById('searchInput');
+            if (searchInput) {
+                searchInput.addEventListener('focus', function() {
+                    this.parentElement.style.transform = 'scale(1.02)';
+                });
+                
+                searchInput.addEventListener('blur', function() {
+                    this.parentElement.style.transform = 'scale(1)';
+                });
+            }
+        });
+
+        // Funções do modal de lead
+        function openLeadModal(cardElement) {
+            const modal = document.getElementById('leadModal');
+            
+            // Extrair dados do card
+            const leadName = cardElement.querySelector('.lead-name')?.textContent || 'N/A';
+            const leadPhone = cardElement.querySelector('.lead-phone')?.textContent || 'N/A';
+            const leadValue = cardElement.querySelector('.lead-value')?.textContent || 'R$ 0,00';
+            const leadSource = cardElement.querySelector('.lead-source')?.textContent || 'N/A';
+            const leadStatus = cardElement.querySelector('.lead-status')?.textContent || 'N/A';
+            const robotStatus = cardElement.querySelector('.robot-step-name')?.textContent || 'Sistema';
+            
+            // Preencher modal
+            document.getElementById('leadModalTitle').textContent = `Detalhes - ${leadName}`;
+            document.getElementById('modalLeadName').textContent = leadName;
+            document.getElementById('modalLeadCompany').textContent = 'N/A';
+            document.getElementById('modalLeadEmail').textContent = 'N/A';
+            document.getElementById('modalLeadPhone').textContent = leadPhone;
+            document.getElementById('modalLeadValue').textContent = leadValue;
+            document.getElementById('modalLeadSource').textContent = leadSource;
+            document.getElementById('modalLeadResponsible').textContent = robotStatus;
+            
+            // Aplicar classe de status
+            const statusElement = document.getElementById('modalLeadStatus');
+            statusElement.textContent = leadStatus;
+            statusElement.className = 'status-badge';
+            
+            const originalStatusElement = cardElement.querySelector('.lead-status');
+            if (originalStatusElement) {
+                const statusClasses = originalStatusElement.className.split(' ');
+                statusClasses.forEach(cls => {
+                    if (cls.startsWith('status-')) {
+                        statusElement.classList.add(cls);
+                    }
+                });
+            }
+            
+            // Mostrar modal
+            modal.classList.add('active');
+            document.body.style.overflow = 'hidden';
+            
+            // Animar entrada
+            const modalContent = modal.querySelector('.modal');
+            modalContent.style.transform = 'scale(0.9) translateY(-20px)';
+            modalContent.style.opacity = '0';
+            
+            setTimeout(() => {
+                modalContent.style.transition = 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)';
+                modalContent.style.transform = 'scale(1) translateY(0)';
+                modalContent.style.opacity = '1';
+            }, 10);
+        }
+
+        function closeLeadModal() {
+            const modal = document.getElementById('leadModal');
+            const modalContent = modal.querySelector('.modal');
+            
+            modalContent.style.transform = 'scale(0.9) translateY(-20px)';
+            modalContent.style.opacity = '0';
+            
+            setTimeout(() => {
+                modal.classList.remove('active');
+                document.body.style.overflow = 'auto';
+            }, 300);
+        }
+
+        function editLead() {
+            alert('Funcionalidade de edição será implementada posteriormente');
+            closeLeadModal();
+        }
+
+        // Funções do modal de filtros
+        let activeFilters = {
+            status: [],
+            value: { min: null, max: null },
+            source: [],
+            responsible: [],
+            urgency: []
+        };
+
+        function openFiltersModal() {
+            const modal = document.getElementById('filtersModal');
+            modal.classList.add('active');
+            document.body.style.overflow = 'hidden';
+            
+            // Animar entrada
+            const modalContent = modal.querySelector('.modal');
+            modalContent.style.transform = 'scale(0.9) translateY(-20px)';
+            modalContent.style.opacity = '0';
+            
+            setTimeout(() => {
+                modalContent.style.transition = 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)';
+                modalContent.style.transform = 'scale(1) translateY(0)';
+                modalContent.style.opacity = '1';
+            }, 10);
+        }
+
+        function closeFiltersModal() {
+            const modal = document.getElementById('filtersModal');
+            const modalContent = modal.querySelector('.modal');
+            
+            modalContent.style.transform = 'scale(0.9) translateY(-20px)';
+            modalContent.style.opacity = '0';
+            
+            setTimeout(() => {
+                modal.classList.remove('active');
+                document.body.style.overflow = 'auto';
+            }, 300);
+        }
+
+        function clearAllFilters() {
+            // Marcar todos os checkboxes
+            const checkboxes = document.querySelectorAll('#filtersModal input[type="checkbox"]');
+            checkboxes.forEach(checkbox => checkbox.checked = true);
+            
+            // Limpar campos de valor
+            document.getElementById('filter-min-value').value = '';
+            document.getElementById('filter-max-value').value = '';
+            
+            // Resetar filtros ativos
+            activeFilters = {
+                status: [],
+                value: { min: null, max: null },
+                source: [],
+                responsible: [],
+                urgency: []
+            };
+            
+            // Aplicar filtros (mostrar todos)
+            applyFilters();
+            
+            // Fechar modal
+            closeFiltersModal();
+        }
+
+        function applyFilters() {
+            console.log('Aplicando filtros avançados...');
+            
+            // Coletar filtros de status
+            const statusFilters = [];
+            document.querySelectorAll('#filtersModal input[id^="filter-"]:not([id*="min"]):not([id*="max"])').forEach(checkbox => {
+                if (checkbox.checked) {
+                    statusFilters.push(checkbox.id.replace('filter-', ''));
+                }
+            });
+            
+            // Coletar filtros de valor
+            const minValue = parseFloat(document.getElementById('filter-min-value').value) || 0;
+            const maxValue = parseFloat(document.getElementById('filter-max-value').value) || Infinity;
+            
+            // Aplicar filtros aos cards
+            const cards = DOMCache.getLeadCards();
+            let visibleCount = 0;
+            
+            cards.forEach(card => {
+                if (card.classList.contains('add-lead-btn')) return;
+                
+                let shouldShow = true;
+                
+                // Filtro por status
+                const statusElement = card.querySelector('.lead-status');
+                if (statusElement) {
+                    const cardStatus = getCardStatusType(statusElement);
+                    if (!statusFilters.includes(cardStatus)) {
+                        shouldShow = false;
+                    }
+                }
+                
+                // Filtro por valor
+                const valueElement = card.querySelector('.lead-value');
+                if (valueElement && shouldShow) {
+                    const cardValue = parseFloat(valueElement.textContent.replace(/[R$\s.,]/g, '')) || 0;
+                    if (cardValue < minValue || cardValue > maxValue) {
+                        shouldShow = false;
+                    }
+                }
+                
+                // Filtro por fonte
+                const sourceElement = card.querySelector('.lead-source');
+                if (sourceElement && shouldShow) {
+                    const cardSource = sourceElement.textContent.toLowerCase();
+                    const sourceMatches = statusFilters.some(filter => {
+                        switch(filter) {
+                            case 'google-ads': return cardSource.includes('google');
+                            case 'facebook-ads': return cardSource.includes('facebook');
+                            case 'linkedin': return cardSource.includes('linkedin');
+                            case 'instagram': return cardSource.includes('instagram');
+                            case 'organico': return cardSource.includes('orgânico') || cardSource.includes('site');
+                            case 'indicacao': return cardSource.includes('indicação');
+                            default: return true;
+                        }
+                    });
+                }
+                
+                // Filtro por urgência
+                const timeElement = card.querySelector('.robot-time-remaining');
+                if (timeElement && shouldShow) {
+                    const hasUrgent = timeElement.classList.contains('robot-time-urgent');
+                    const hasWarning = timeElement.classList.contains('robot-time-warning');
+                    const isNormal = !hasUrgent && !hasWarning;
+                    
+                    const urgencyMatches = statusFilters.some(filter => {
+                        switch(filter) {
+                            case 'urgent': return hasUrgent;
+                            case 'warning': return hasWarning;
+                            case 'normal': return isNormal;
+                            default: return true;
+                        }
+                    });
+                }
+                
+                // Aplicar visibilidade
+                if (shouldShow) {
+                    card.style.display = 'block';
+                    card.style.opacity = '1';
+                    card.style.transform = 'translateY(0) scale(1)';
+                    visibleCount++;
+                } else {
+                    card.style.opacity = '0.2';
+                    card.style.transform = 'translateY(-5px) scale(0.98)';
+                }
+            });
+            
+            // Contar filtros ativos
+            const totalFilters = document.querySelectorAll('#filtersModal input[type="checkbox"]').length;
+            const activeFiltersCount = totalFilters - statusFilters.length;
+            
+            // Adicionar filtros de valor se preenchidos
+            if (minValue > 0 || maxValue < Infinity) {
+                activeFiltersCount += 1;
+            }
+            
+            // Atualizar contador de filtros
+            const filterCountElement = document.getElementById('activeFiltersCount');
+            filterCountElement.textContent = activeFiltersCount;
+            
+            if (activeFiltersCount > 0) {
+                filterCountElement.style.background = '#ef4444';
+                filterCountElement.style.animation = 'pulse 0.5s ease';
+            } else {
+                filterCountElement.style.background = '#e5e7eb';
+                filterCountElement.style.animation = 'none';
+            }
+            
+            // Atualizar contadores
+            setTimeout(() => {
+                updateCounters();
+            }, 300);
+            
+            console.log(`Filtros aplicados: ${visibleCount} leads visíveis`);
+            
+            // Fechar modal
+            closeFiltersModal();
+        }
+
+        function getCardStatusType(statusElement) {
+            const classes = statusElement.className.split(' ');
+            for (let cls of classes) {
+                if (cls.startsWith('status-')) {
+                    return cls.replace('status-', '');
+                }
+            }
+            return 'novo';
+        }
+
+        // Funções dos botões de ação
+        function configurarFunil() {
+            const modal = document.getElementById('configurarFunilModal');
+            modal.classList.add('active');
+            document.body.style.overflow = 'hidden';
+            
+            // Animar entrada do modal
+            const modalContent = modal.querySelector('.modal');
+            modalContent.style.transform = 'scale(0.9) translateY(-20px)';
+            modalContent.style.opacity = '0';
+            
+            setTimeout(() => {
+                modalContent.style.transition = 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)';
+                modalContent.style.transform = 'scale(1) translateY(0)';
+                modalContent.style.opacity = '1';
+            }, 10);
+            
+            loadFunnelStages();
+        }
+
+        function closeConfigurarFunilModal() {
+            const modal = document.getElementById('configurarFunilModal');
+            const modalContent = modal.querySelector('.modal');
+            
+            modalContent.style.transform = 'scale(0.9) translateY(-20px)';
+            modalContent.style.opacity = '0';
+            
+            setTimeout(() => {
+                modal.classList.remove('active');
+                document.body.style.overflow = 'auto';
+            }, 300);
+        }
+
+        // Funções para configuração do funil - Integração com banco de dados
+        function loadFunnelStages() {
+            console.log('🔧 Carregando etapas para configuração do funil...');
+            
+            // Usar as etapas já carregadas do banco
+            if (etapasKanban && etapasKanban.length > 0) {
+                renderFunnelStages(etapasKanban);
+            } else {
+                // Se não há etapas carregadas, tentar carregar novamente
+                carregarEtapasKanban().then(() => {
+                    if (etapasKanban && etapasKanban.length > 0) {
+                        renderFunnelStages(etapasKanban);
+                    } else {
+                        console.warn('⚠️ Nenhuma etapa disponível para configuração');
+                        showModalError('Não foi possível carregar as etapas do funil. Tente novamente.');
+                    }
+                }).catch(error => {
+                    console.error('❌ Erro ao carregar etapas para configuração:', error);
+                    showModalError('Erro ao carregar etapas. Verifique sua conexão.');
+                });
+            }
+        }
+
+        function renderFunnelStages(stages) {
+            const stagesContainer = document.getElementById('funnelStages');
+            
+            // Mostrar loading
+            stagesContainer.innerHTML = `
+                <div class="loading-stages" style="text-align: center; padding: 40px; color: #6b7280;">
+                    <i class="fas fa-spinner fa-spin" style="font-size: 24px; margin-bottom: 16px;"></i>
+                    <div>Carregando etapas...</div>
+                </div>
+            `;
+            
+            setTimeout(() => {
+                stagesContainer.innerHTML = '';
+                
+                if (!stages || stages.length === 0) {
+                    stagesContainer.innerHTML = `
+                        <div class="no-stages" style="text-align: center; padding: 40px; color: #9ca3af;">
+                            <i class="fas fa-inbox" style="font-size: 48px; margin-bottom: 16px; opacity: 0.5;"></i>
+                            <div style="font-size: 1.1rem; margin-bottom: 8px;">Nenhuma etapa encontrada</div>
+                            <div style="font-size: 0.9rem;">Configure as etapas do seu funil no admin</div>
+                        </div>
+                    `;
+                    return;
+                }
+                
+                stages.forEach((stage, index) => {
+                    const stageElement = createStageElement(stage, index);
+                    stagesContainer.appendChild(stageElement);
+                });
+                
+                console.log(`✅ ${stages.length} etapas renderizadas no modal de configuração`);
+            }, 300);
+        }
+
+        function createStageElement(stage, index) {
+            const stageDiv = document.createElement('div');
+            stageDiv.className = 'funnel-stage';
+            stageDiv.dataset.stageId = stage.codigo || stage.id;
+            stageDiv.dataset.etapaId = stage.id; // ID do banco de dados
+            stageDiv.dataset.index = index;
+            
+            // Usar dados do banco de dados
+            const nome = stage.nome || stage.name || 'Sem nome';
+            const codigo = stage.codigo || stage.id || 'sem-codigo';
+            const corPrimaria = stage.cor_primaria || stage.color || '#6b7280';
+            const icone = stage.icone || 'fas fa-circle';
+            const ordem = stage.ordem || index + 1;
+            const ativo = stage.ativo !== false;
+            const etapaFinal = stage.etapa_final || false;
+            const permiteAdicionar = stage.permite_adicionar_leads !== false;
+            
+            stageDiv.innerHTML = `
+                <div class="stage-drag-handle" title="Arrastar para reordenar">⋮⋮</div>
+                
+                <div class="stage-info">
+                    <div class="stage-header">
+                        <div class="stage-icon-color">
+                            <i class="${icone}" style="color: ${corPrimaria}; margin-right: 8px;"></i>
+                            <div class="stage-color-indicator" 
+                                style="background: ${corPrimaria}; width: 16px; height: 16px; border-radius: 50%; margin-right: 8px;"></div>
+                        </div>
+                        <input type="text" 
+                                class="stage-input" 
+                                value="${nome}" 
+                                readonly
+                                title="Nome da etapa (somente leitura)">
+                        <div class="stage-badges">
+                            ${ativo ? '<span class="stage-badge active">Ativo</span>' : '<span class="stage-badge inactive">Inativo</span>'}
+                            ${etapaFinal ? '<span class="stage-badge final">Final</span>' : ''}
+                            ${permiteAdicionar ? '<span class="stage-badge add-leads">+Leads</span>' : ''}
+                        </div>
+                    </div>
+                    
+                    <div class="stage-details">
+                        <small style="color: #6b7280; font-size: 0.8rem;">
+                            Código: <code>${codigo}</code> | Ordem: ${ordem}
+                            ${stage.descricao ? ` | ${stage.descricao}` : ''}
+                        </small>
+                    </div>
+                </div>
+                
+                <div class="stage-actions">
+                    <button class="btn-stage-action edit" 
+                            onclick="editStageInAdmin(${stage.id})" 
+                            title="Editar no Admin">
+                        <i class="fas fa-edit"></i>
+                    </button>
+                    <button class="btn-stage-action view" 
+                            onclick="viewStageDetails(${stage.id})" 
+                            title="Ver detalhes">
+                        <i class="fas fa-eye"></i>
+                    </button>
+                </div>
+            `;
+            
+            // Adicionar classe de status
+            if (!ativo) stageDiv.classList.add('inactive-stage');
+            if (etapaFinal) stageDiv.classList.add('final-stage');
+            
+            return stageDiv;
+        }
+
+        function setupStageDragAndDrop() {
+            const stages = document.querySelectorAll('.funnel-stage');
+            
+            stages.forEach(stage => {
+                stage.addEventListener('dragstart', handleStageDragStart);
+                stage.addEventListener('dragover', handleStageDragOver);
+                stage.addEventListener('drop', handleStageDrop);
+                stage.addEventListener('dragend', handleStageDragEnd);
+            });
+        }
+
+        function handleStageDragStart(e) {
+            e.dataTransfer.setData('text/plain', e.target.dataset.index);
+            e.target.classList.add('dragging');
+        }
+
+        function handleStageDragOver(e) {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+        }
+
+        function handleStageDrop(e) {
+            e.preventDefault();
+            const fromIndex = parseInt(e.dataTransfer.getData('text/plain'));
+            const toIndex = parseInt(e.target.closest('.funnel-stage').dataset.index);
+            
+            if (fromIndex !== toIndex) {
+                reorderStages(fromIndex, toIndex);
+            }
+        }
+
+        function handleStageDragEnd(e) {
+            e.target.classList.remove('dragging');
+        }
+
+        function reorderStages(fromIndex, toIndex) {
+            const stagesContainer = document.getElementById('funnelStages');
+            const stages = Array.from(stagesContainer.children);
+            
+            // Reordenar array
+            const stageElements = stages.map(stage => ({
+                id: stage.dataset.stageId,
+                name: stage.querySelector('.stage-input').value,
+                color: getStageColor(stage.dataset.stageId)
+            }));
+            
+            const movedStage = stageElements.splice(fromIndex, 1)[0];
+            stageElements.splice(toIndex, 0, movedStage);
+            
+            // Re-renderizar
+            renderFunnelStages(stageElements);
+        }
+
+        function getStageColor(stageId) {
+            const colors = {
+                'leads': '#3b82f6',
+                'prospectos': '#f59e0b',
+                'vendas': '#10b981',
+                'rejeitados': '#ef4444',
+                'clientes': '#8b5cf6'
+            };
+            return colors[stageId] || '#6b7280';
+        }
+
+        // Funções de ação para o modal atualizado
+        function editStageInAdmin(stageId) {
+            const adminUrl = `/admin/vendas_web/etapakanban/${stageId}/change/`;
+            window.open(adminUrl, '_blank');
+            
+            // Mostrar notificação
+            showNotification('Abrindo editor no admin...', 'info');
+        }
+
+        function viewStageDetails(stageId) {
+            const stage = etapasKanban.find(e => e.id === stageId);
+            if (!stage) {
+                showNotification('Etapa não encontrada', 'error');
+                return;
+            }
+
+            const details = `
+                <div style="text-align: left; line-height: 1.6;">
+                    <h4 style="margin-bottom: 16px; color: ${stage.cor_primaria};">
+                        <i class="${stage.icone}"></i> ${stage.nome}
+                    </h4>
+                    
+                    <div style="margin-bottom: 12px;">
+                        <strong>Código:</strong> <code>${stage.codigo}</code>
+                    </div>
+                    
+                    <div style="margin-bottom: 12px;">
+                        <strong>Ordem:</strong> ${stage.ordem}
+                    </div>
+                    
+                    <div style="margin-bottom: 12px;">
+                        <strong>Status:</strong> 
+                        <span style="color: ${stage.ativo ? '#10b981' : '#ef4444'};">
+                            ${stage.ativo ? '✅ Ativo' : '❌ Inativo'}
+                        </span>
+                    </div>
+                    
+                    <div style="margin-bottom: 12px;">
+                        <strong>Tipo:</strong> 
+                        ${stage.etapa_final ? '🏁 Etapa Final' : '🔄 Etapa Intermediária'}
+                    </div>
+                    
+                    <div style="margin-bottom: 12px;">
+                        <strong>Adicionar Leads:</strong> 
+                        ${stage.permite_adicionar_leads ? '✅ Permitido' : '❌ Não permitido'}
+                    </div>
+                    
+                    ${stage.descricao ? `
+                        <div style="margin-bottom: 12px;">
+                            <strong>Descrição:</strong><br>
+                            <em>${stage.descricao}</em>
+                        </div>
+                    ` : ''}
+                    
+                    <div style="margin-bottom: 12px;">
+                        <strong>Cores:</strong><br>
+                        <div style="display: flex; gap: 8px; margin-top: 4px;">
+                            <div style="width: 20px; height: 20px; background: ${stage.cor_primaria}; border-radius: 4px; border: 1px solid #ddd;"></div>
+                            ${stage.cor_secundaria ? `<div style="width: 20px; height: 20px; background: ${stage.cor_secundaria}; border-radius: 4px; border: 1px solid #ddd;"></div>` : ''}
+                            <small style="color: #6b7280; align-self: center;">${stage.cor_primaria} ${stage.cor_secundaria ? `/ ${stage.cor_secundaria}` : ''}</small>
+                        </div>
+                    </div>
+                    
+                    ${stage.permite_mover_para && stage.permite_mover_para.length > 0 ? `
+                        <div style="margin-bottom: 12px;">
+                            <strong>Pode mover para:</strong><br>
+                            <div style="margin-top: 4px;">
+                                ${stage.permite_mover_para.map(dest => `<span style="background: #f3f4f6; padding: 2px 6px; border-radius: 4px; font-size: 0.8rem; margin-right: 4px;">${dest.nome}</span>`).join('')}
+                            </div>
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+
+            showCustomModal('Detalhes da Etapa', details);
+        }
+
+        function addNewStage() {
+            showCustomModal(
+                'Adicionar Nova Etapa',
+                `
+                <div style="text-align: center; padding: 20px;">
+                    <i class="fas fa-plus-circle" style="font-size: 48px; color: #3b82f6; margin-bottom: 16px;"></i>
+                    <p style="margin-bottom: 20px; color: #6b7280;">
+                        Para adicionar uma nova etapa, acesse o painel administrativo.
+                    </p>
+                    <button onclick="window.open('/admin/vendas_web/etapakanban/add/', '_blank')" 
+                            style="background: #3b82f6; color: white; border: none; padding: 12px 24px; border-radius: 8px; cursor: pointer; font-weight: 500;">
+                        <i class="fas fa-external-link-alt"></i> Abrir Admin
+                    </button>
+                </div>
+                `
+            );
+        }
+
+        function restaurarEtapasPadrao() {
+            showCustomModal(
+                'Restaurar Etapas Padrão',
+                `
+                <div style="text-align: center; padding: 20px;">
+                    <i class="fas fa-undo" style="font-size: 48px; color: #f59e0b; margin-bottom: 16px;"></i>
+                    <p style="margin-bottom: 20px; color: #6b7280;">
+                        As etapas são gerenciadas pelo admin do Django. Para restaurar ou modificar as etapas, 
+                        acesse o painel administrativo.
+                    </p>
+                    <div style="display: flex; gap: 12px; justify-content: center;">
+                        <button onclick="window.open('/admin/vendas_web/etapakanban/', '_blank')" 
+                                style="background: #3b82f6; color: white; border: none; padding: 12px 24px; border-radius: 8px; cursor: pointer; font-weight: 500;">
+                            <i class="fas fa-cogs"></i> Gerenciar Etapas
+                        </button>
+                        <button onclick="recarregarEtapas()" 
+                                style="background: #10b981; color: white; border: none; padding: 12px 24px; border-radius: 8px; cursor: pointer; font-weight: 500;">
+                            <i class="fas fa-sync"></i> Recarregar
+                        </button>
+                    </div>
+                </div>
+                `
+            );
+        }
+
+        function salvarConfiguracaoFunil() {
+            showCustomModal(
+                'Configuração do Funil',
+                `
+                <div style="text-align: center; padding: 20px;">
+                    <i class="fas fa-info-circle" style="font-size: 48px; color: #3b82f6; margin-bottom: 16px;"></i>
+                    <h4 style="margin-bottom: 16px; color: #374151;">Configuração Automática</h4>
+                    <p style="margin-bottom: 20px; color: #6b7280; line-height: 1.5;">
+                        As etapas do funil são automaticamente sincronizadas com o banco de dados. 
+                        Todas as alterações feitas no admin são refletidas imediatamente no Kanban.
+                    </p>
+                    <div style="background: #f0f9ff; padding: 16px; border-radius: 8px; margin-bottom: 20px; border-left: 4px solid #3b82f6;">
+                        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
+                            <i class="fas fa-check-circle" style="color: #10b981;"></i>
+                            <strong style="color: #374151;">Configuração Atual:</strong>
+                        </div>
+                        <ul style="text-align: left; margin: 8px 0; padding-left: 20px; color: #6b7280;">
+                            ${etapasKanban.map(etapa => `
+                                <li style="margin-bottom: 4px;">
+                                    <i class="${etapa.icone}" style="color: ${etapa.cor_primaria}; margin-right: 4px;"></i>
+                                    ${etapa.nome} ${etapa.ativo ? '' : '(Inativo)'}
+                                </li>
+                            `).join('')}
+                        </ul>
+                    </div>
+                    <button onclick="closeCustomModal(); closeConfigurarFunilModal();" 
+                            style="background: #3b82f6; color: white; border: none; padding: 12px 24px; border-radius: 8px; cursor: pointer; font-weight: 500;">
+                        <i class="fas fa-check"></i> Entendido
+                    </button>
+                </div>
+                `
+            );
+        }
+
+        // Função para recarregar etapas
+        function recarregarEtapas() {
+            closeCustomModal();
+            console.log('🔄 Recarregando etapas...');
+            
+            // Mostrar loading no modal de configuração
+            const stagesContainer = document.getElementById('funnelStages');
+            stagesContainer.innerHTML = `
+                <div style="text-align: center; padding: 40px; color: #6b7280;">
+                    <i class="fas fa-sync fa-spin" style="font-size: 24px; margin-bottom: 16px;"></i>
+                    <div>Recarregando etapas...</div>
+                </div>
+            `;
+            
+            // Recarregar etapas do banco
+            carregarEtapasKanban().then(() => {
+                loadFunnelStages();
+                showNotification('Etapas recarregadas com sucesso!', 'success');
+            }).catch(error => {
+                console.error('Erro ao recarregar etapas:', error);
+                showNotification('Erro ao recarregar etapas', 'error');
+            });
+        }
+
+        function updateKanbanColumns(stages) {
+            console.log('Atualizando colunas do kanban com etapas:', stages);
+            
+            if (!stages || !Array.isArray(stages)) {
+                console.error('Etapas inválidas fornecidas para updateKanbanColumns');
+                return;
+            }
+            
+            // Atualizar títulos das colunas
+            stages.forEach((stage, index) => {
+                if (!stage || !stage.id || !stage.name) {
+                    console.warn('Etapa inválida encontrada:', stage);
+                    return;
+                }
+                
+                const column = document.querySelector(`[data-status="${stage.id}"]`);
+                if (column) {
+                    const title = column.querySelector('h3');
+                    if (title) {
+                        const oldTitle = title.textContent;
+                        title.textContent = stage.name;
+                        console.log(`Coluna ${stage.id} atualizada de "${oldTitle}" para: "${stage.name}"`);
+                    } else {
+                        console.warn(`Título não encontrado na coluna ${stage.id}`);
+                    }
+                } else {
+                    console.warn(`Coluna com status "${stage.id}" não encontrada no DOM`);
+                }
+            });
+            
+            // Atualizar contadores das colunas
+            if (typeof updateCounters === 'function') {
+                updateCounters();
+            } else {
+                console.warn('Função updateCounters não encontrada');
+            }
+            
+            console.log('Atualização das colunas concluída');
+        }
+
+        // Funções do modal de personalização
+        function openPersonalizarModal() {
+            const modal = document.getElementById('personalizarModal');
+            modal.classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closePersonalizarModal() {
+            const modal = document.getElementById('personalizarModal');
+            modal.classList.remove('active');
+            document.body.style.overflow = 'auto';
+        }
+
+        function restaurarPadrao() {
+            // Restaurar configuração padrão
+            const checkboxes = document.querySelectorAll('.field-checkbox');
+            checkboxes.forEach(checkbox => {
+                if (['status', 'destaque', 'nome', 'empresa', 'responsavel', 'campanha', 'fonte'].includes(checkbox.id)) {
+                    checkbox.checked = true;
+                } else {
+                    checkbox.checked = false;
+                }
+            });
+            
+            // Mostrar mensagem de confirmação
+            alert('Configuração padrão restaurada com sucesso!');
+        }
+
+        function salvarPersonalizacao() {
+            // Coletar configuração atual
+            const checkboxes = document.querySelectorAll('.field-checkbox');
+            const configuracao = {};
+            
+            checkboxes.forEach(checkbox => {
+                configuracao[checkbox.id] = checkbox.checked;
+            });
+            
+            // Contar campos visíveis
+            const camposVisiveis = Object.values(configuracao).filter(Boolean).length;
+            const totalCampos = Object.keys(configuracao).length;
+            
+            // Salvar no localStorage (simulação)
+            localStorage.setItem('kanbanCardConfig', JSON.stringify(configuracao));
+            
+            // Mostrar mensagem de confirmação
+            alert(`Configuração salva com sucesso!\n\nCampos visíveis: ${camposVisiveis}/${totalCampos}`);
+            
+            // Fechar modal
+            closePersonalizarModal();
+        }
+
+        // Fechar modal ao clicar fora dele
+        document.addEventListener('click', function(e) {
+            const modal = document.getElementById('personalizarModal');
+            if (e.target === modal) {
+                closePersonalizarModal();
+            }
+            
+            const funilModal = document.getElementById('configurarFunilModal');
+            if (e.target === funilModal) {
+                closeConfigurarFunilModal();
+            }
+            
+            const leadModal = document.getElementById('leadModal');
+            if (e.target === leadModal) {
+                closeLeadModal();
+            }
+            
+            const filtersModal = document.getElementById('filtersModal');
+            if (e.target === filtersModal) {
+                closeFiltersModal();
+            }
+        });
+
+        // Fechar modal com tecla ESC
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                closePersonalizarModal();
+                closeConfigurarFunilModal();
+                closeLeadModal();
+                closeFiltersModal();
+            }
+        });
+
+        // Otimizações de performance
+        const debounce = (func, wait) => {
+            let timeout;
+            return function executedFunction(...args) {
+                const later = () => {
+                    clearTimeout(timeout);
+                    func(...args);
+                };
+                clearTimeout(timeout);
+                timeout = setTimeout(later, wait);
+            };
+        };
+
+        // Versão otimizada da busca com debounce
+        const debouncedSearch = debounce(searchLeads, 300);
+        
+        // Otimizar busca para usar debounce
+        document.addEventListener('DOMContentLoaded', function() {
+            const searchInput = document.getElementById('searchInput');
+            if (searchInput) {
+                // Remover o oninput inline e usar addEventListener com debounce
+                searchInput.removeAttribute('oninput');
+                searchInput.addEventListener('input', (e) => debouncedSearch(e.target.value));
+            }
+        });
+
+        // Cache de elementos DOM para melhor performance
+        const DOMCache = {
+            leadCards: null,
+            columns: null,
+            counters: null,
+            
+            refresh() {
+                this.leadCards = document.querySelectorAll('.lead-card');
+                this.columns = document.querySelectorAll('.kanban-column');
+                this.counters = document.querySelectorAll('.lead-count');
+            },
+            
+            getLeadCards() {
+                if (!this.leadCards) this.refresh();
+                return this.leadCards;
+            },
+            
+            getColumns() {
+                if (!this.columns) this.refresh();
+                return this.columns;
+            },
+            
+            getCounters() {
+                if (!this.counters) this.refresh();
+                return this.counters;
+            }
+        };
+
+        // Carregar configuração salva ao iniciar
+        document.addEventListener('DOMContentLoaded', function() {
+            const configSalva = localStorage.getItem('kanbanCardConfig');
+            if (configSalva) {
+                try {
+                    const config = JSON.parse(configSalva);
+                    Object.keys(config).forEach(fieldId => {
+                        const checkbox = document.getElementById(fieldId);
+                        if (checkbox) {
+                            checkbox.checked = config[fieldId];
+                        }
+                    });
+                } catch (error) {
+                    console.log('Erro ao carregar configuração salva');
+                }
+            }
+            
+            // Inicializar IDs dos cards
+            initializeCardIds();
+            
+            // Carregar etapas do funil se existirem
+            const funilSalvo = localStorage.getItem('kanbanFunnelStages');
+            if (funilSalvo) {
+                try {
+                    const etapas = JSON.parse(funilSalvo);
+                    updateKanbanColumns(etapas);
+                } catch (error) {
+                    console.log('Erro ao carregar etapas do funil salvas');
+                }
+            }
+        });
+    </script>
+    {% endblock %}

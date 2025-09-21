@@ -1,0 +1,1460 @@
+{% extends 'vendas_web/base.html' %}
+{% load static %}
+
+{% block title %}Dashboard de Onboarding - Megalink{% endblock %}
+
+{% block extra_css %}
+<style>
+    * {
+        box-sizing: border-box;
+    }
+
+    body {
+        background: #f8fafc;
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    .insights-container {
+        max-width: 1600px;
+        margin: 0 auto;
+        padding: 1.5rem;
+        background: #f8fafc;
+        min-height: 100vh;
+    }
+
+    .insights-header {
+        background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 50%, #ec4899 100%);
+        color: white;
+        padding: 2rem;
+        border-radius: 16px;
+        margin-bottom: 2rem;
+        text-align: center;
+        box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+    }
+
+    .insights-header h1 {
+        font-size: 2.5rem;
+        font-weight: 800;
+        margin-bottom: 0.5rem;
+        letter-spacing: -0.025em;
+    }
+
+    .insights-header p {
+        font-size: 1.1rem;
+        opacity: 0.9;
+        font-weight: 400;
+    }
+
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 1.5rem;
+        margin-bottom: 2rem;
+    }
+
+    .stat-card {
+        background: white;
+        padding: 1.5rem;
+        border-radius: 12px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        border-left: 4px solid #667eea;
+        transition: transform 0.2s ease;
+    }
+
+    .stat-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 15px rgba(0, 0, 0, 0.15);
+    }
+
+    .stat-card h3 {
+        color: #667eea;
+        font-size: 0.9rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin-bottom: 0.5rem;
+    }
+
+    .stat-card .value {
+        font-size: 2rem;
+        font-weight: 700;
+        color: #2d3748;
+        margin-bottom: 0.25rem;
+    }
+
+    .stat-card .subtitle {
+        color: #718096;
+        font-size: 0.9rem;
+    }
+
+    .section {
+        background: white;
+        border-radius: 12px;
+        padding: 2rem;
+        margin-bottom: 2rem;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    }
+
+    .section h2 {
+        color: #2d3748;
+        font-size: 1.5rem;
+        font-weight: 600;
+        margin-bottom: 1.5rem;
+        padding-bottom: 0.5rem;
+        border-bottom: 2px solid #e2e8f0;
+    }
+
+    .table-container {
+        overflow-x: auto;
+        border-radius: 8px;
+        border: 1px solid #e2e8f0;
+    }
+
+    .data-table {
+        width: 100%;
+        border-collapse: collapse;
+        background: white;
+    }
+
+    .data-table th {
+        background: #f7fafc;
+        color: #4a5568;
+        font-weight: 600;
+        padding: 1rem;
+        text-align: left;
+        border-bottom: 1px solid #e2e8f0;
+    }
+
+    .data-table td {
+        padding: 1rem;
+        border-bottom: 1px solid #e2e8f0;
+        color: #2d3748;
+    }
+
+    .data-table tr:hover {
+        background: #f7fafc;
+    }
+
+    .badge {
+        display: inline-block;
+        padding: 0.25rem 0.75rem;
+        border-radius: 9999px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .badge-novo {
+        background: #c6f6d5;
+        color: #22543d;
+    }
+
+    .badge-migrado {
+        background: #bee3f8;
+        color: #2a4365;
+    }
+
+    .chart-container {
+        position: relative;
+        height: 400px;
+        margin: 1rem 0;
+    }
+
+    .loading {
+        text-align: center;
+        padding: 2rem;
+        color: #718096;
+    }
+
+    .error-message {
+        background: #fed7d7;
+        color: #c53030;
+        padding: 1rem;
+        border-radius: 8px;
+        margin: 1rem 0;
+        border-left: 4px solid #e53e3e;
+    }
+
+    .success-message {
+        background: #c6f6d5;
+        color: #22543d;
+        padding: 1rem;
+        border-radius: 8px;
+        margin: 1rem 0;
+        border-left: 4px solid #38a169;
+    }
+
+    .refresh-btn {
+        background: rgba(255, 255, 255, 0.2);
+        color: white;
+        border: 2px solid rgba(255, 255, 255, 0.3);
+        padding: 0.75rem 1.5rem;
+        border-radius: 50px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        margin-top: 1rem;
+        backdrop-filter: blur(10px);
+    }
+
+    .refresh-btn:hover {
+        background: rgba(255, 255, 255, 0.3);
+        border-color: rgba(255, 255, 255, 0.5);
+        transform: translateY(-2px);
+    }
+
+    .refresh-btn:disabled {
+        background: rgba(255, 255, 255, 0.1);
+        cursor: not-allowed;
+        transform: none;
+    }
+
+    .text-muted {
+        color: #6b7280;
+    }
+
+    .mb-3 {
+        margin-bottom: 1rem;
+    }
+
+    .mt-4 {
+        margin-top: 1.5rem;
+    }
+
+    .row {
+        display: flex;
+        flex-wrap: wrap;
+        margin: -0.75rem;
+    }
+
+    .col-md-4 {
+        flex: 0 0 33.333333%;
+        max-width: 33.333333%;
+        padding: 0.75rem;
+    }
+
+    /* Dashboard de Indicadores - Estilos */
+    .dashboard-container {
+        max-width: 100%;
+        margin: 0;
+        padding: 0;
+    }
+
+    /* Funil de Etapas do Cliente */
+    .funnel-section {
+        margin-bottom: 3rem;
+        padding: 0;
+    }
+
+    .funnel-container {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0;
+        background: white;
+        border-radius: 16px;
+        padding: 1rem;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        position: relative;
+        overflow: hidden;
+    }
+
+    .funnel-container::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: linear-gradient(90deg, #4f46e5, #7c3aed, #ec4899);
+    }
+
+    .funnel-stage {
+        flex: 1;
+        background: #f8f9fa;
+        border: 2px solid #e9ecef;
+        border-radius: 12px;
+        padding: 1rem;
+        margin: 0 0.25rem;
+        position: relative;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        cursor: pointer;
+        min-height: 120px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+    }
+
+    .funnel-stage:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+    }
+
+    /* Estilo específico para cada etapa */
+    .funnel-stage.stage-7 {
+        background: #f8f9fa;
+        border-color: #dee2e6;
+    }
+
+    .funnel-stage.stage-30.highlighted {
+        background: #334155;
+        border-color: #334155;
+        color: white;
+    }
+
+    .funnel-stage.stage-60 {
+        background: #f8f9fa;
+        border-color: #dee2e6;
+    }
+
+    .funnel-stage.stage-90 {
+        background: #f8f9fa;
+        border-color: #dee2e6;
+    }
+
+    .stage-header {
+        text-align: center;
+        margin-bottom: 0.5rem;
+    }
+
+    .stage-title {
+        font-size: 0.75rem;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        color: #6b7280;
+        margin-bottom: 0.25rem;
+    }
+
+    .funnel-stage.highlighted .stage-title {
+        color: white;
+    }
+
+    .stage-subtitle {
+        font-size: 0.65rem;
+        color: #9ca3af;
+        font-weight: 500;
+    }
+
+    .funnel-stage.highlighted .stage-subtitle {
+        color: rgba(255, 255, 255, 0.8);
+    }
+
+    .stage-main {
+        text-align: center;
+        margin: 0.5rem 0;
+    }
+
+    .stage-number {
+        font-size: 2.5rem;
+        font-weight: 900;
+        line-height: 1;
+        color: #1f2937;
+        margin-bottom: 0.25rem;
+    }
+
+    .funnel-stage.highlighted .stage-number {
+        color: white;
+    }
+
+    .stage-growth {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.75rem;
+        font-weight: 600;
+        gap: 0.25rem;
+    }
+
+    .growth-icon {
+        color: #10b981;
+        font-weight: 700;
+    }
+
+    .growth-percent {
+        color: #10b981;
+    }
+
+    .growth-count {
+        color: #6b7280;
+    }
+
+    .funnel-stage.highlighted .growth-count {
+        color: rgba(255, 255, 255, 0.7);
+    }
+
+    .stage-conversion {
+        position: absolute;
+        top: 50%;
+        right: -1rem;
+        transform: translateY(-50%);
+        background: #1f2937;
+        color: white;
+        padding: 0.25rem 0.5rem;
+        border-radius: 12px;
+        font-size: 0.7rem;
+        font-weight: 700;
+        z-index: 10;
+        white-space: nowrap;
+    }
+
+    .funnel-stage.highlighted .stage-conversion {
+        background: white;
+        color: #1f2937;
+    }
+
+    .funnel-stage:last-child .stage-conversion {
+        display: none;
+    }
+
+    /* Responsividade do Funil */
+    @media (max-width: 1024px) {
+        .funnel-container {
+            flex-direction: column;
+            gap: 1rem;
+            padding: 1.5rem;
+        }
+        
+        .funnel-stage {
+            margin: 0;
+            min-height: 100px;
+            flex-direction: row;
+            align-items: center;
+            justify-content: space-between;
+        }
+        
+        .stage-header,
+        .stage-main {
+            text-align: left;
+        }
+        
+        .stage-conversion {
+            position: static;
+            transform: none;
+            margin-left: auto;
+        }
+    }
+
+    @media (max-width: 768px) {
+        .funnel-stage {
+            flex-direction: column;
+            text-align: center;
+            min-height: 80px;
+        }
+        
+        .stage-number {
+            font-size: 2rem;
+        }
+    }
+
+    .metrics-row {
+        display: grid;
+        gap: 1.5rem;
+        margin-bottom: 2rem;
+    }
+
+    .metrics-row:first-child {
+        grid-template-columns: repeat(5, 1fr);
+    }
+
+    .metrics-row:nth-child(2) {
+        grid-template-columns: 2fr 1fr;
+    }
+
+    .metrics-row:nth-child(3) {
+        grid-template-columns: 1fr 1fr 1fr;
+    }
+
+    .metric-card {
+        background: white;
+        border-radius: 16px;
+        padding: 2rem;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        text-align: center;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        border: 1px solid rgba(0, 0, 0, 0.05);
+        position: relative;
+        overflow: hidden;
+    }
+
+    .metric-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: linear-gradient(90deg, #4f46e5, #7c3aed, #ec4899);
+    }
+
+    .metric-card:hover {
+        transform: translateY(-8px);
+        box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+    }
+
+    .metric-card.small {
+        padding: 1.5rem;
+    }
+
+    .metric-title {
+        font-size: 0.875rem;
+        font-weight: 600;
+        color: #6b7280;
+        margin-bottom: 1rem;
+        text-align: center;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+
+    .gauge-container {
+        position: relative;
+        width: 140px;
+        height: 70px;
+        margin: 1rem auto;
+    }
+
+    .gauge {
+        width: 100%;
+        height: 100%;
+        position: relative;
+        border-radius: 70px 70px 0 0;
+        overflow: hidden;
+        background: #f1f5f9;
+        box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.06);
+    }
+
+    .gauge::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        border-radius: 70px 70px 0 0;
+        background: conic-gradient(
+            from 180deg,
+            var(--gauge-color) 0deg,
+            var(--gauge-color) calc(var(--gauge-value) * 1.8deg),
+            #e2e8f0 calc(var(--gauge-value) * 1.8deg),
+            #e2e8f0 180deg
+        );
+        transform: rotate(180deg);
+        transform-origin: center bottom;
+        transition: all 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .gauge[data-color="green"] {
+        --gauge-color: linear-gradient(135deg, #10b981, #059669);
+    }
+
+    .gauge[data-color="orange"] {
+        --gauge-color: linear-gradient(135deg, #f59e0b, #d97706);
+    }
+
+    .gauge[data-color="red"] {
+        --gauge-color: linear-gradient(135deg, #ef4444, #dc2626);
+    }
+
+    .gauge[data-color="blue"] {
+        --gauge-color: linear-gradient(135deg, #3b82f6, #2563eb);
+    }
+
+    .gauge[data-value="100"] {
+        --gauge-value: 100;
+    }
+
+    .gauge[data-value="92"] {
+        --gauge-value: 92;
+    }
+
+    .gauge[data-value="88"] {
+        --gauge-value: 88;
+    }
+
+    .gauge[data-value="85"] {
+        --gauge-value: 85;
+    }
+
+    .gauge[data-value="81"] {
+        --gauge-value: 81;
+    }
+
+    .gauge[data-value="82"] {
+        --gauge-value: 82;
+    }
+
+    .gauge[data-value="3.2"] {
+        --gauge-value: 64; /* 3.2/5 * 100 */
+    }
+
+    .gauge-value {
+        position: absolute;
+        top: 45%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        font-size: 1.5rem;
+        font-weight: 800;
+        color: #1f2937;
+        z-index: 2;
+        text-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+    }
+
+    .large-number {
+        font-size: 4rem;
+        font-weight: 900;
+        background: linear-gradient(135deg, #4f46e5, #7c3aed);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        margin-top: 1rem;
+        text-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    }
+
+    .chart-card {
+        background: white;
+        border-radius: 16px;
+        padding: 2rem;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        border: 1px solid rgba(0, 0, 0, 0.05);
+        position: relative;
+        overflow: hidden;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .chart-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: linear-gradient(90deg, #4f46e5, #7c3aed, #ec4899);
+    }
+
+    .chart-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+    }
+
+    .chart-title {
+        font-size: 1rem;
+        font-weight: 700;
+        color: #374151;
+        margin-bottom: 1.5rem;
+        text-align: center;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+
+    .line-chart-container,
+    .bar-chart-container {
+        height: 250px;
+        position: relative;
+    }
+
+    .metrics-group {
+        background: white;
+        border-radius: 16px;
+        padding: 2rem;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        border: 1px solid rgba(0, 0, 0, 0.05);
+        position: relative;
+        overflow: hidden;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .metrics-group::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: linear-gradient(90deg, #4f46e5, #7c3aed, #ec4899);
+    }
+
+    .metrics-group:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+    }
+
+    .group-title {
+        font-size: 1rem;
+        font-weight: 700;
+        color: #374151;
+        margin-bottom: 1.5rem;
+        text-align: center;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+
+    .gauges-row {
+        display: flex;
+        gap: 1rem;
+        justify-content: center;
+    }
+
+    .metric-labels {
+        display: flex;
+        justify-content: center;
+        gap: 1rem;
+        margin-top: 1rem;
+    }
+
+    .label {
+        font-size: 0.8rem;
+        color: #6b7280;
+        padding: 0.25rem 0.5rem;
+        background: #f3f4f6;
+        border-radius: 4px;
+    }
+
+    .nps-ces-container {
+        display: flex;
+        gap: 1rem;
+        align-items: center;
+    }
+
+    .nps-section {
+        flex: 1;
+    }
+
+    .ces-section {
+        flex: 0.8;
+        text-align: center;
+    }
+
+    .ces-label {
+        font-size: 0.8rem;
+        color: #6b7280;
+        margin-top: 0.5rem;
+    }
+
+    /* Responsividade */
+    @media (max-width: 1400px) {
+        .metrics-row:first-child {
+            grid-template-columns: repeat(3, 1fr);
+        }
+        
+        .metrics-row:nth-child(2) {
+            grid-template-columns: 1fr;
+        }
+        
+        .metrics-row:nth-child(3) {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    @media (max-width: 1024px) {
+        .metrics-row:first-child {
+            grid-template-columns: repeat(2, 1fr);
+        }
+        
+        .gauges-row {
+            flex-wrap: wrap;
+        }
+        
+        .nps-ces-container {
+            flex-direction: column;
+        }
+    }
+
+    @media (max-width: 768px) {
+        .insights-container {
+            padding: 1rem;
+        }
+        
+        .metrics-row:first-child {
+            grid-template-columns: 1fr;
+        }
+        
+        .gauges-row {
+            flex-direction: column;
+        }
+        
+        .metric-labels {
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        .insights-header h1 {
+            font-size: 2rem;
+        }
+        
+        .large-number {
+            font-size: 3rem;
+        }
+    }
+
+    @media (max-width: 768px) {
+        .insights-container {
+            padding: 1rem;
+        }
+        
+        .stats-grid {
+            grid-template-columns: 1fr;
+        }
+        
+        .insights-header h1 {
+            font-size: 2rem;
+        }
+
+        .col-md-4 {
+            flex: 0 0 100%;
+            max-width: 100%;
+        }
+
+        .onboarding-funnel {
+            padding: 1rem;
+        }
+
+        .funnel-stage {
+            padding: 1rem;
+        }
+
+        .stage-value {
+            font-size: 2rem;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="insights-container">
+    <!-- Header -->
+    <div class="insights-header">
+        <h1><i class="fas fa-chart-line"></i> Dashboard de Onboarding</h1>
+        <p>Acompanhamento completo da jornada do cliente</p>
+        <button class="refresh-btn" onclick="atualizarInsights()">
+            <i class="fas fa-sync-alt"></i> Atualizar Dados
+        </button>
+    </div>
+
+    {% if error %}
+        <div class="error-message">
+            <i class="fas fa-exclamation-triangle"></i> {{ error }}
+        </div>
+    {% endif %}
+
+
+        <!-- Dashboard de Indicadores -->
+        <div class="dashboard-container">
+            
+            <!-- Funil de Etapas do Cliente -->
+            <div class="funnel-section">
+                <div class="funnel-container">
+                    <div class="funnel-stage stage-7" data-days="7">
+                        <div class="stage-header">
+                            <div class="stage-title">ATENDIMENTOS</div>
+                            <div class="stage-subtitle">0-7 dias</div>
+                        </div>
+                        <div class="stage-main">
+                            <div class="stage-number">{{ insights_etapas.etapas.0.quantidade|default:0 }}</div>
+                            <div class="stage-growth">
+                                <span class="growth-icon">↑</span>
+                                <span class="growth-percent">0.0%</span>
+                                <span class="growth-count">(+0)</span>
+                            </div>
+                        </div>
+                        <div class="stage-conversion">
+                            <span class="conversion-rate">0.00%</span>
+                        </div>
+                    </div>
+
+                    <div class="funnel-stage stage-30 highlighted" data-days="30">
+                        <div class="stage-header">
+                            <div class="stage-title">LEADS</div>
+                            <div class="stage-subtitle">8-30 dias</div>
+                        </div>
+                        <div class="stage-main">
+                            <div class="stage-number">{{ insights_etapas.etapas.1.quantidade|default:0 }}</div>
+                            <div class="stage-growth">
+                                <span class="growth-icon">↑</span>
+                                <span class="growth-percent">+75.0%</span>
+                                <span class="growth-count">(+30)</span>
+                            </div>
+                        </div>
+                        <div class="stage-conversion">
+                            <span class="conversion-rate">100.00%</span>
+                        </div>
+                    </div>
+
+                    <div class="funnel-stage stage-60" data-days="60">
+                        <div class="stage-header">
+                            <div class="stage-title">PROSPECTOS</div>
+                            <div class="stage-subtitle">31-60 dias</div>
+                        </div>
+                        <div class="stage-main">
+                            <div class="stage-number">{{ insights_etapas.etapas.2.quantidade|default:0 }}</div>
+                            <div class="stage-growth">
+                                <span class="growth-icon">↑</span>
+                                <span class="growth-percent">+233.3%</span>
+                                <span class="growth-count">(+67)</span>
+                            </div>
+                        </div>
+                        <div class="stage-conversion">
+                            <span class="conversion-rate">5.71%</span>
+                        </div>
+                    </div>
+
+                    <div class="funnel-stage stage-90" data-days="90">
+                        <div class="stage-header">
+                            <div class="stage-title">VENDAS</div>
+                            <div class="stage-subtitle">61-90 dias</div>
+                        </div>
+                        <div class="stage-main">
+                            <div class="stage-number">{{ insights_etapas.etapas.3.quantidade|default:0 }}</div>
+                            <div class="stage-growth">
+                                <span class="growth-icon">↑</span>
+                                <span class="growth-percent">+100.0%</span>
+                                <span class="growth-count">(+4)</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Primeira Linha - Métricas Gerais -->
+            <div class="metrics-row">
+                <div class="metric-card">
+                    <div class="metric-title">% Instalação X Contrato</div>
+                    <div class="gauge-container">
+                        <div class="gauge" data-value="100" data-color="green">
+                            <div class="gauge-value">100%</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="metric-card">
+                    <div class="metric-title">% ONU Online</div>
+                    <div class="gauge-container">
+                        <div class="gauge" data-value="92" data-color="green">
+                            <div class="gauge-value">92%</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="metric-card">
+                    <div class="metric-title">% Clientes Ativos no App</div>
+                    <div class="gauge-container">
+                        <div class="gauge" data-value="88" data-color="orange">
+                            <div class="gauge-value">88%</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="metric-card">
+                    <div class="metric-title">% Clientes com Streaming</div>
+                    <div class="gauge-container">
+                        <div class="gauge" data-value="85" data-color="orange">
+                            <div class="gauge-value">85%</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="metric-card">
+                    <div class="metric-title">NFS Geral</div>
+                    <div class="large-number">65</div>
+                </div>
+            </div>
+            
+            <!-- Segunda Linha - Onboarding e Acompanhamento Preventivo -->
+            <div class="metrics-row">
+                <div class="chart-card">
+                    <div class="chart-title">Onboarding / Instalação (0-90 dias)</div>
+                    <div class="line-chart-container">
+                        <canvas id="onboardingChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="metrics-group">
+                    <div class="group-title">Acompanhamento Preventivo (30 dias pós-instalação)</div>
+                    <div class="gauges-row">
+                        <div class="metric-card small">
+                            <div class="metric-title">% ONU Online</div>
+                            <div class="gauge-container">
+                                <div class="gauge" data-value="88" data-color="green">
+                                    <div class="gauge-value">88%</div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="metric-card small">
+                            <div class="metric-title">% App ativo</div>
+                            <div class="gauge-container">
+                                <div class="gauge" data-value="81" data-color="orange">
+                                    <div class="gauge-value">81%</div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="metric-card small">
+                            <div class="metric-title">% Streaming ativo</div>
+                            <div class="gauge-container">
+                                <div class="gauge" data-value="82" data-color="orange">
+                                    <div class="gauge-value">82%</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Terceira Linha - Cobrança, Acompanhamento e Ciclo Contínuo -->
+            <div class="metrics-row">
+                <div class="metrics-group">
+                    <div class="group-title">3. Cobrança - 1ª Mensalidade</div>
+                    <div class="gauges-row">
+                        <div class="metric-card small">
+                            <div class="metric-title">% Atraso 1ª Mensalidade</div>
+                            <div class="gauge-container">
+                                <div class="gauge" data-value="100" data-color="green">
+                                    <div class="gauge-value">100%</div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="metric-card small">
+                            <div class="metric-title">% Atrasativo</div>
+                            <div class="gauge-container">
+                                <div class="gauge" data-value="88" data-color="green">
+                                    <div class="gauge-value">88%</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="metric-labels">
+                        <span class="label">São Pedro do Piauí</span>
+                        <span class="label">Interação a ONU</span>
+                    </div>
+                </div>
+                
+                <div class="chart-card">
+                    <div class="chart-title">Acompanhamento Preventivo</div>
+                    <div class="bar-chart-container">
+                        <canvas id="preventiveChart"></canvas>
+                    </div>
+                </div>
+                
+                <div class="metrics-group">
+                    <div class="group-title">Ciclo Contínuo (90 dias pós-instalação e contínuo)</div>
+                    <div class="nps-ces-container">
+                        <div class="nps-section">
+                            <div class="chart-title">NPS</div>
+                            <div class="bar-chart-container">
+                                <canvas id="npsChart"></canvas>
+                            </div>
+                        </div>
+
+                        <div class="ces-section">
+                            <div class="chart-title">CES</div>
+                            <div class="gauge-container">
+                                <div class="gauge" data-value="3.2" data-color="green">
+                                    <div class="gauge-value">3.2</div>
+                                </div>
+                            </div>
+                            <div class="ces-label">Churn evitado</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    // Função para atualizar insights
+    function atualizarInsights() {
+        const btn = document.querySelector('.refresh-btn');
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Atualizando...';
+        
+        // Recarregar a página
+        setTimeout(() => {
+            window.location.reload();
+        }, 1000);
+    }
+
+    // Função para criar gráfico de onboarding
+    function createOnboardingChart() {
+        const ctx = document.getElementById('onboardingChart').getContext('2d');
+        
+        // Gradiente para a linha
+        const gradient = ctx.createLinearGradient(0, 0, 0, 400);
+        gradient.addColorStop(0, 'rgba(79, 70, 229, 0.4)');
+        gradient.addColorStop(1, 'rgba(79, 70, 229, 0.0)');
+        
+        new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: ['Contrato', 'Instalação', 'Ativação ONU', 'Streaming'],
+                datasets: [{
+                    label: 'Progresso',
+                    data: [100, 95, 88, 85],
+                    borderColor: '#4f46e5',
+                    backgroundColor: gradient,
+                    borderWidth: 4,
+                    fill: true,
+                    tension: 0.4,
+                    pointBackgroundColor: '#ffffff',
+                    pointBorderColor: '#4f46e5',
+                    pointBorderWidth: 3,
+                    pointRadius: 8,
+                    pointHoverRadius: 12,
+                    pointHoverBackgroundColor: '#4f46e5',
+                    pointHoverBorderColor: '#ffffff'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: {
+                            display: false
+                        },
+                        ticks: {
+                            color: '#6b7280',
+                            font: {
+                                weight: 600
+                            }
+                        }
+                    },
+                    y: {
+                        beginAtZero: true,
+                        max: 100,
+                        grid: {
+                            color: 'rgba(0, 0, 0, 0.05)'
+                        },
+                        ticks: {
+                            color: '#6b7280',
+                            callback: function(value) {
+                                return value + '%';
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    // Função para criar gráfico de acompanhamento preventivo
+    function createPreventiveChart() {
+        const ctx = document.getElementById('preventiveChart').getContext('2d');
+        new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: ['Renecer', 'Socio Outro'],
+                datasets: [{
+                    data: [5, 1],
+                    backgroundColor: ['#10b981', '#f59e0b'],
+                    borderColor: ['#059669', '#d97706'],
+                    borderWidth: 0,
+                    borderRadius: 8,
+                    borderSkipped: false
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: {
+                            display: false
+                        },
+                        ticks: {
+                            color: '#6b7280',
+                            font: {
+                                weight: 600
+                            }
+                        }
+                    },
+                    y: {
+                        beginAtZero: true,
+                        grid: {
+                            color: 'rgba(0, 0, 0, 0.05)'
+                        },
+                        ticks: {
+                            color: '#6b7280'
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    // Função para criar gráfico de NPS
+    function createNPSChart() {
+        const ctx = document.getElementById('npsChart').getContext('2d');
+        new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: ['Renecer', 'Socio Dee', 'Outro'],
+                datasets: [{
+                    data: [3, 10, 0],
+                    backgroundColor: ['#10b981', '#ef4444', '#6b7280'],
+                    borderColor: ['#059669', '#dc2626', '#4b5563'],
+                    borderWidth: 0,
+                    borderRadius: 8,
+                    borderSkipped: false
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: {
+                            display: false
+                        },
+                        ticks: {
+                            color: '#6b7280',
+                            font: {
+                                weight: 600
+                            }
+                        }
+                    },
+                    y: {
+                        beginAtZero: true,
+                        grid: {
+                            color: 'rgba(0, 0, 0, 0.05)'
+                        },
+                        ticks: {
+                            color: '#6b7280'
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    // Função para animar os gauges
+    function animateGauges() {
+        const gauges = document.querySelectorAll('.gauge');
+        
+        gauges.forEach((gauge, index) => {
+            setTimeout(() => {
+                gauge.style.opacity = '0';
+                gauge.style.transform = 'scale(0.8)';
+                gauge.style.transition = 'all 0.6s ease';
+                
+                setTimeout(() => {
+                    gauge.style.opacity = '1';
+                    gauge.style.transform = 'scale(1)';
+                }, 100);
+            }, index * 100);
+        });
+    }
+
+    // Função para adicionar interatividade aos cards
+    function addCardInteractions() {
+        const cards = document.querySelectorAll('.metric-card, .chart-card, .metrics-group');
+        
+        cards.forEach(card => {
+            card.addEventListener('mouseenter', function() {
+                this.style.transform = 'translateY(-4px)';
+                this.style.boxShadow = '0 8px 25px rgba(0, 0, 0, 0.15)';
+            });
+            
+            card.addEventListener('mouseleave', function() {
+                this.style.transform = 'translateY(0)';
+                this.style.boxShadow = '0 2px 8px rgba(0, 0, 0, 0.1)';
+            });
+        });
+    }
+
+    // Função para animar o funil de etapas
+    function animateFunnelStages() {
+        const stages = document.querySelectorAll('.funnel-stage');
+        
+        stages.forEach((stage, index) => {
+            setTimeout(() => {
+                stage.style.opacity = '0';
+                stage.style.transform = 'translateY(20px)';
+                stage.style.transition = 'all 0.6s cubic-bezier(0.4, 0, 0.2, 1)';
+                
+                setTimeout(() => {
+                    stage.style.opacity = '1';
+                    stage.style.transform = 'translateY(0)';
+                }, 100);
+            }, index * 150);
+        });
+    }
+
+    // Função para adicionar interatividade ao funil
+    function addFunnelInteractions() {
+        const stages = document.querySelectorAll('.funnel-stage');
+        
+        stages.forEach(stage => {
+            stage.addEventListener('click', function() {
+                const days = this.getAttribute('data-days');
+                const title = this.querySelector('.stage-title').textContent;
+                const number = this.querySelector('.stage-number').textContent;
+                const subtitle = this.querySelector('.stage-subtitle').textContent;
+                
+                showFunnelModal(title, number, subtitle, days);
+            });
+        });
+    }
+
+    // Função para mostrar modal do funil
+    function showFunnelModal(title, number, subtitle, days) {
+        const modal = document.createElement('div');
+        modal.style.cssText = `
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            backdrop-filter: blur(4px);
+        `;
+        
+        const modalContent = document.createElement('div');
+        modalContent.style.cssText = `
+            background: white;
+            padding: 2.5rem;
+            border-radius: 16px;
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.25);
+            max-width: 450px;
+            width: 90%;
+            text-align: center;
+            position: relative;
+        `;
+        
+        modalContent.innerHTML = `
+            <div style="
+                background: linear-gradient(135deg, #4f46e5, #7c3aed);
+                -webkit-background-clip: text;
+                -webkit-text-fill-color: transparent;
+                background-clip: text;
+                font-size: 1.5rem;
+                font-weight: 800;
+                margin-bottom: 1rem;
+                text-transform: uppercase;
+                letter-spacing: 0.05em;
+            ">${title}</div>
+            
+            <div style="
+                font-size: 4rem;
+                font-weight: 900;
+                color: #1f2937;
+                margin: 1.5rem 0;
+                line-height: 1;
+            ">${number}</div>
+            
+            <div style="
+                color: #6b7280;
+                font-size: 1.1rem;
+                margin-bottom: 0.5rem;
+                font-weight: 600;
+            ">${subtitle}</div>
+            
+            <div style="
+                color: #9ca3af;
+                font-size: 0.9rem;
+                margin-bottom: 2rem;
+            ">Clientes com tempo de vida na base</div>
+            
+            <button onclick="this.closest('.funnel-modal').remove()" style="
+                background: linear-gradient(135deg, #4f46e5, #7c3aed);
+                color: white;
+                border: none;
+                padding: 0.75rem 2rem;
+                border-radius: 50px;
+                cursor: pointer;
+                font-weight: 600;
+                font-size: 1rem;
+                transition: all 0.3s ease;
+                box-shadow: 0 4px 15px rgba(79, 70, 229, 0.3);
+            " onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='translateY(0)'">
+                Fechar
+            </button>
+        `;
+        
+        modal.className = 'funnel-modal';
+        modal.appendChild(modalContent);
+        document.body.appendChild(modal);
+        
+        // Animação de entrada
+        modal.style.opacity = '0';
+        modalContent.style.transform = 'scale(0.8) translateY(20px)';
+        
+        setTimeout(() => {
+            modal.style.transition = 'opacity 0.3s ease';
+            modalContent.style.transition = 'transform 0.3s cubic-bezier(0.4, 0, 0.2, 1)';
+            modal.style.opacity = '1';
+            modalContent.style.transform = 'scale(1) translateY(0)';
+        }, 10);
+        
+        // Fechar modal ao clicar fora
+        modal.addEventListener('click', function(e) {
+            if (e.target === modal) {
+                modal.style.opacity = '0';
+                modalContent.style.transform = 'scale(0.8) translateY(20px)';
+                setTimeout(() => modal.remove(), 300);
+            }
+        });
+    }
+
+    // Função para calcular taxas de conversão do funil
+    function updateFunnelConversionRates() {
+        const stages = document.querySelectorAll('.funnel-stage');
+        
+        stages.forEach((stage, index) => {
+            if (index < stages.length - 1) {
+                const currentNumber = parseInt(stage.querySelector('.stage-number').textContent) || 0;
+                const nextStage = stages[index + 1];
+                const nextNumber = parseInt(nextStage.querySelector('.stage-number').textContent) || 0;
+                
+                let conversionRate = 0;
+                if (currentNumber > 0) {
+                    conversionRate = (nextNumber / currentNumber) * 100;
+                }
+                
+                const conversionElement = stage.querySelector('.conversion-rate');
+                if (conversionElement) {
+                    conversionElement.textContent = conversionRate.toFixed(2) + '%';
+                }
+            }
+        });
+    }
+
+    // Inicializar dashboard quando a página carregar
+    document.addEventListener('DOMContentLoaded', function() {
+        // Criar gráficos
+        setTimeout(() => {
+            createOnboardingChart();
+            createPreventiveChart();
+            createNPSChart();
+            animateGauges();
+            addCardInteractions();
+            animateFunnelStages();
+            addFunnelInteractions();
+            updateFunnelConversionRates();
+        }, 500);
+    });
+
+</script>
+{% endblock %}
